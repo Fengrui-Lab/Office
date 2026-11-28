@@ -12,18 +12,18 @@ from pathlib import Path
 import pytest
 
 import smartoffice
-from smartoffice.agents.agent.agent import AgentRunLimitExceeded
-from smartoffice.agents.agent.base_agent import CST
+from smartoffice.agents.common.agent import AgentRunLimitExceeded
+from smartoffice.agents.common.base_agent import CST
 from smartoffice.agents.llm.base_llm import BaseLLM
-from smartoffice.apps.agent_user_interface import AgentUserInterface
-from smartoffice.apps.system import SystemApp
-from smartoffice.controllers.agent_builder import AppAgentBuilder, build_controller_agent
-from smartoffice.controllers.agent_config import AppAgentConfigBuilder
-from smartoffice.controllers.app_agent import AppAgent, apply_a2a_to_apps, collect_a2a_traces
-from smartoffice.controllers.engine import Engine
-from smartoffice.scenarios.registry import get_scenario_class
-from smartoffice.scenarios.scenario import Scenario
-from smartoffice.scenarios.workflow import Workflow, WorkflowStep
+from smartoffice.environment.apps.agent_user_interface import AgentUserInterface
+from smartoffice.environment.apps.system import SystemApp
+from smartoffice.agents.controllers.agent_builder import AppAgentBuilder, build_controller_agent
+from smartoffice.agents.controllers.agent_config import AppAgentConfigBuilder
+from smartoffice.agents.controllers.app_agent import AppAgent, apply_a2a_to_apps, collect_a2a_traces
+from smartoffice.scenarios.engine import Engine
+from smartoffice.scenarios.common.registry import get_scenario_class
+from smartoffice.scenarios.common.scenario import Scenario
+from smartoffice.shared.workflow import Workflow, WorkflowStep
 
 
 class _ToolScenario(Scenario):
@@ -796,7 +796,7 @@ def test_agent_runtime_events_capture_tool_call_errors() -> None:
 
 
 def test_run_report_exposes_human_stop_reason_and_wall_time() -> None:
-    from smartoffice.controllers.run_artifacts import build_run_report
+    from smartoffice.scenarios.artifacts import build_run_report
 
     report = build_run_report(
         scenario_id="scenario_demo",
@@ -843,8 +843,8 @@ def test_run_report_exposes_human_stop_reason_and_wall_time() -> None:
 
 
 def test_registry_and_controller_list_are_building_only():
-    from smartoffice.controllers.agent_builder import AgentBuilder
-    from smartoffice.scenarios.registry import list_scenarios
+    from smartoffice.agents.controllers.agent_builder import AgentBuilder
+    from smartoffice.scenarios.common.registry import list_scenarios
 
     scenarios = list_scenarios()
     assert len(scenarios) == 37

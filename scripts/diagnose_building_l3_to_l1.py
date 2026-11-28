@@ -24,9 +24,9 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from smartoffice.agents.agent.toolset_builder import build_toolset
-from smartoffice.apps.building_world import PrintingApp
-from smartoffice.controllers.engine import Engine
+from smartoffice.agents.common.toolset_builder import build_toolset
+from smartoffice.environment.apps.building_world import PrintingApp
+from smartoffice.scenarios.engine import Engine
 from smartoffice.scenarios.building_kechuang.l3.scenarios import L3_SCENARIO_CLASSES
 
 DEFAULT_OUTPUT = PROJECT_ROOT / "workflow_exports/building_l3_to_l1_diagnostic"
@@ -50,12 +50,12 @@ def source_fingerprint() -> str:
         "smartoffice/scenarios/building_kechuang/l3/catalog.py",
         "smartoffice/scenarios/building_kechuang/l3/specs.py",
         "smartoffice/scenarios/building_kechuang/l3/base.py",
-        "smartoffice/apps/building_world/printing_app.py",
-        "smartoffice/apps/building_world/hvac_app.py",
-        "smartoffice/apps/building_world/lighting_app.py",
-        "smartoffice/apps/building_world/schedule_app.py",
-        "smartoffice/apps/building_world/operations_app.py",
-        "smartoffice/apps/building_world/runtime.py",
+        "smartoffice/environment/apps/building_world/printing_app.py",
+        "smartoffice/environment/apps/building_world/hvac_app.py",
+        "smartoffice/environment/apps/building_world/lighting_app.py",
+        "smartoffice/environment/apps/building_world/schedule_app.py",
+        "smartoffice/environment/apps/building_world/operations_app.py",
+        "smartoffice/environment/apps/building_world/runtime.py",
     ):
         digest.update(relative.encode())
         digest.update((PROJECT_ROOT / relative).read_bytes())

@@ -11,7 +11,7 @@ Building 两层结构（L3 综合运行 → L1 可复用业务能力）的新拆
 [`l3-to-l1-diagnostic-results.zh.md`](l3-to-l1-diagnostic-results.zh.md)。
 
 本包是科创空间智慧建筑场景的统一入口。房间静态事实来自
-`smartoffice/configs/rooms/`，Scenario 只描述任务、时间线、工具路径和最终验证。
+`smartoffice/environment/configs/rooms/`，Scenario 只描述任务、时间线、工具路径和最终验证。
 
 ## 目录结构
 

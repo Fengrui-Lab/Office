@@ -32,26 +32,26 @@ class BuildingBoundary:
     def __init__(self, log_directory: Path):
         if str(ROOT) not in sys.path:
             sys.path.insert(0, str(ROOT))
-        from smartoffice.apps.building_world import (
+        from smartoffice.environment.apps.building_world import (
             BuildingSensorApp,
             DeviceRegistryApp,
             HvacApp,
             LightingApp,
         )
-        from smartoffice.apps.building_world.room_loader import load_room_configuration
-        from smartoffice.apps.building_world.runtime import (
+        from smartoffice.environment.apps.building_world.room_loader import load_room_configuration
+        from smartoffice.environment.apps.building_world.runtime import (
             BuildingWorldRuntime,
             constant_outdoor_provider,
         )
-        from smartoffice.controllers.building.room_agents import RoomContextApp, RoomScopedToolset
-        from smartoffice.physics.building.models import OutdoorConditions
-        from smartoffice.time_manager import TimeManager
+        from smartoffice.agents.building.room_agents import RoomContextApp, RoomScopedToolset
+        from smartoffice.environment.physics.building.models import OutdoorConditions
+        from smartoffice.shared.time_manager import TimeManager
 
         self.lock = threading.RLock()
         self.log = EventLog(log_directory, "building")
         self.runtime = BuildingWorldRuntime.from_room_configurations(
             [
-                load_room_configuration(ROOT / "smartoffice/configs/rooms" / f"{room}.yaml")
+                load_room_configuration(ROOT / "smartoffice/environment/configs/rooms" / f"{room}.yaml")
                 for room in ("k1324", "k1316", "k1315")
             ],
             start_at=START_AT,

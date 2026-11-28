@@ -118,7 +118,7 @@ smartoffice/
 
 ## 2. 建筑领域类型与状态模型
 
-- [ ] 在 `smartoffice/apps/building_world/types.py` 定义 `RoomStaticSpec`。
+- [ ] 在 `smartoffice/environment/apps/building_world/types.py` 定义 `RoomStaticSpec`。
 - [x] 定义 `RoomDynamicState`；环境隐藏真值继续由 Physics `ZoneState` 持有。
 - [x] 定义 `ZoneSpec`，支持会议区、办公区、出入口等空间分区。
 - [x] 定义 `PersonState`、`PersonRole` 和人员当前位置。
@@ -127,7 +127,7 @@ smartoffice/
 - [ ] 定义 `ScheduleEntry` 和 `MeetingState`。
 - [ ] 定义 `BuildingAction`、`ActionResult` 和 `ActionEffect`。（前两项已完成）
 - [x] 定义统一 `BuildingEvent`：事件 ID、时间、类型、来源、payload、父事件和因果链。
-- [ ] 在 `smartoffice/types.py` 中只增加必要的跨领域事件接口，避免建筑类型污染全局类型系统。
+- [ ] 在 `smartoffice/shared/types.py` 中只增加必要的跨领域事件接口，避免建筑类型污染全局类型系统。
 
 ### 必需人员角色
 

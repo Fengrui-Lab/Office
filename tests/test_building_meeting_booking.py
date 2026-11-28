@@ -1,6 +1,6 @@
-from smartoffice.agents.agent.toolset_builder import build_toolset
-from smartoffice.apps.agent_user_interface import AgentUserInterface
-from smartoffice.apps.building_world import (
+from smartoffice.agents.common.toolset_builder import build_toolset
+from smartoffice.environment.apps.agent_user_interface import AgentUserInterface
+from smartoffice.environment.apps.building_world import (
     BuildingWorldApp,
     MeetingEquipmentApp,
     OccupancyApp,
@@ -8,20 +8,20 @@ from smartoffice.apps.building_world import (
     RoomApp,
     ScheduleApp,
 )
-from smartoffice.apps.building_world.types import (
+from smartoffice.environment.apps.building_world.types import (
     BuildingEventType,
     PersonRole,
     PersonState,
     ReservationStatus,
     RoomSpec,
 )
-from smartoffice.controllers.engine import Engine
+from smartoffice.scenarios.engine import Engine
 from smartoffice.scenarios.building_kechuang.scenario_room_booking import (
     END_AT,
     START_AT,
     ScenarioBuildingKechuangRoomBooking,
 )
-from smartoffice.scenarios.registry import get_scenario_class
+from smartoffice.scenarios.common.registry import get_scenario_class
 
 
 def _apps():

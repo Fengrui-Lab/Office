@@ -6,8 +6,8 @@ import copy
 from datetime import datetime, timedelta
 from typing import Any
 
-from smartoffice.apps.agent_user_interface import AgentUserInterface
-from smartoffice.apps.building_world import (
+from smartoffice.environment.apps.agent_user_interface import AgentUserInterface
+from smartoffice.environment.apps.building_world import (
     AirDeviceApp,
     BuildingOperationsApp,
     BuildingEventType,
@@ -27,14 +27,14 @@ from smartoffice.apps.building_world import (
     ScheduleEntry,
     VentilationApp,
 )
-from smartoffice.apps.system import SystemApp
+from smartoffice.environment.apps.system import SystemApp
 from smartoffice.scenarios.building_kechuang.base import (
     KechuangBuildingScenario,
     collect_event_graph,
 )
 from smartoffice.scenarios.building_kechuang.l1.manifest import WRITE_TOOLS, load_contract
-from smartoffice.scenarios.validation_result import ScenarioValidationResult
-from smartoffice.types import EventRegisterer
+from smartoffice.scenarios.evaluation.validation_result import ScenarioValidationResult
+from smartoffice.shared.types import EventRegisterer
 
 APP_TYPES = {
     "AgentUserInterface": AgentUserInterface,

@@ -6,10 +6,10 @@ import json
 import unittest
 from types import SimpleNamespace
 
-from smartoffice.agents.agent.agent import Agent
-from smartoffice.apps.agent_user_interface import AgentUserInterface
-from smartoffice.apps.building_world import BuildingOperationsApp
-from smartoffice.controllers.engine import Engine
+from smartoffice.agents.common.agent import Agent
+from smartoffice.environment.apps.agent_user_interface import AgentUserInterface
+from smartoffice.environment.apps.building_world import BuildingOperationsApp
+from smartoffice.scenarios.engine import Engine
 from smartoffice.scenarios.building_kechuang.l1.generated.scenario_building_kechuang_l1_power_constrained_adjustment import (
     ScenarioBuildingKechuangL1PowerConstrainedAdjustment,
 )
@@ -17,7 +17,7 @@ from smartoffice.scenarios.building_kechuang.l1.manifest import (
     accepted_contracts,
     load_manifest,
 )
-from smartoffice.time_manager import TimeManager
+from smartoffice.shared.time_manager import TimeManager
 
 
 class _FunctionCall:

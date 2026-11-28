@@ -1,4 +1,4 @@
-from smartoffice.agents.agent.agent import Agent
+from smartoffice.agents.common.agent import Agent
 
 __all__ = ["Agent"]
 

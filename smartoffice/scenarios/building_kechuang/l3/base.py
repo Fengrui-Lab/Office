@@ -5,8 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from smartoffice.apps.agent_user_interface import AgentUserInterface
-from smartoffice.apps.building_world import (
+from smartoffice.environment.apps.agent_user_interface import AgentUserInterface
+from smartoffice.environment.apps.building_world import (
     AirDeviceApp,
     BuildingEventType,
     BuildingOperationsApp,
@@ -22,9 +22,9 @@ from smartoffice.apps.building_world import (
     ScheduleEntry,
     VentilationApp,
 )
-from smartoffice.apps.building_world.runtime import OutdoorProvider
-from smartoffice.apps.system import SystemApp
-from smartoffice.controllers.building import ScheduledBuildingEvent
+from smartoffice.environment.apps.building_world.runtime import OutdoorProvider
+from smartoffice.environment.apps.system import SystemApp
+from smartoffice.environment.events import ScheduledBuildingEvent
 from smartoffice.scenarios.building_kechuang.base import (
     KechuangBuildingScenario,
     collect_event_graph,
@@ -37,8 +37,8 @@ from smartoffice.scenarios.building_kechuang.meeting_lifecycle import (
     MeetingPhase,
     install_normal_lifecycle,
 )
-from smartoffice.scenarios.validation_result import ScenarioValidationResult
-from smartoffice.types import EventRegisterer
+from smartoffice.scenarios.evaluation.validation_result import ScenarioValidationResult
+from smartoffice.shared.types import EventRegisterer
 
 
 @dataclass(frozen=True)

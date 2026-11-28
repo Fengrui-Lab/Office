@@ -22,16 +22,16 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from smartoffice.apps.building_world.device_registry import DeviceRegistryApp
-from smartoffice.apps.building_world.hvac_app import HvacApp
-from smartoffice.apps.building_world.lighting_app import LightingApp
-from smartoffice.apps.building_world.room_loader import load_room_configuration
-from smartoffice.apps.building_world.runtime import BuildingWorldRuntime, constant_outdoor_provider
-from smartoffice.apps.building_world.sensor_app import BuildingSensorApp
-from smartoffice.apps.building_world.types import BuildingEvent, DeviceType
-from smartoffice.apps.system import SystemApp
-from smartoffice.physics.building.models import OutdoorConditions
-from smartoffice.time_manager import TimeManager
+from smartoffice.environment.apps.building_world.device_registry import DeviceRegistryApp
+from smartoffice.environment.apps.building_world.hvac_app import HvacApp
+from smartoffice.environment.apps.building_world.lighting_app import LightingApp
+from smartoffice.environment.apps.building_world.room_loader import load_room_configuration
+from smartoffice.environment.apps.building_world.runtime import BuildingWorldRuntime, constant_outdoor_provider
+from smartoffice.environment.apps.building_world.sensor_app import BuildingSensorApp
+from smartoffice.environment.apps.building_world.types import BuildingEvent, DeviceType
+from smartoffice.environment.apps.system import SystemApp
+from smartoffice.environment.physics.building.models import OutdoorConditions
+from smartoffice.shared.time_manager import TimeManager
 
 
 ROOM_IDS = frozenset({"k1315", "k1316", "k1324"})
@@ -204,7 +204,7 @@ class Runner:
 
     def _initialize(self) -> None:
         configuration = load_room_configuration(
-            Path(__file__).resolve().parents[1] / "configs" / "rooms" / f"{self._scene['room_id']}.yaml"
+            Path(__file__).resolve().parents[1] / "environment" / "configs" / "rooms" / f"{self._scene['room_id']}.yaml"
         )
         self._runtime = BuildingWorldRuntime.from_room_configuration(
             configuration,
@@ -447,7 +447,7 @@ class Runner:
 
     def _run_llm(self, task: str | None) -> None:
         # Optional dependency: manual control and the demo never import it.
-        from smartoffice.agents.agent.agent import Agent
+        from smartoffice.agents.common.agent import Agent
         from smartoffice.agents.llm.openai_compatible_client import OpenAICompatibleClient
 
         owner = self

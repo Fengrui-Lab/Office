@@ -1,7 +1,7 @@
 import pytest
 
-from smartoffice.apps.building_world import BuildingEventType
-from smartoffice.controllers.engine import Engine
+from smartoffice.environment.apps.building_world import BuildingEventType
+from smartoffice.scenarios.engine import Engine
 from smartoffice.scenarios.building_kechuang.k1315.scenario_conference_standard import (
     ScenarioBuildingKechuangK1315ConferenceStandard,
 )
@@ -15,7 +15,7 @@ from smartoffice.scenarios.building_kechuang.k1324.scenario_occupancy_ramp impor
     OCCUPANCY_TIMELINE,
     ScenarioBuildingKechuangK1324OccupancyRamp,
 )
-from smartoffice.scenarios.registry import get_scenario_class
+from smartoffice.scenarios.common.registry import get_scenario_class
 
 
 def _replay(scenario_class):

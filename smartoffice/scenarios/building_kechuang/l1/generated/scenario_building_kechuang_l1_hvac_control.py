@@ -5,7 +5,7 @@ from smartoffice.scenarios.building_kechuang.l1.base import (
     contract_timestamp,
 )
 from smartoffice.scenarios.building_kechuang.l1.manifest import load_contract
-from smartoffice.scenarios.registry import register_scenario
+from smartoffice.scenarios.common.registry import register_scenario
 
 CONTRACT = load_contract("scenario_building_kechuang_l1_hvac_control")
 

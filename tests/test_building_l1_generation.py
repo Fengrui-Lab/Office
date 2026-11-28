@@ -11,7 +11,7 @@ from datetime import datetime
 from pathlib import Path
 from unittest.mock import patch
 
-from smartoffice.controllers.engine import Engine
+from smartoffice.scenarios.engine import Engine
 from smartoffice.scenarios.building_kechuang.l1.manifest import (
     WRITE_TOOLS,
     ManifestError,
@@ -20,8 +20,8 @@ from smartoffice.scenarios.building_kechuang.l1.manifest import (
     validate_manifest,
     validate_source_links,
 )
-from smartoffice.scenarios.registry import get_scenario_class
-from smartoffice.scenarios.workflow import WorkflowStep
+from smartoffice.scenarios.common.registry import get_scenario_class
+from smartoffice.shared.workflow import WorkflowStep
 from scripts.finalize_building_l1_review import (
     analyze_source,
     build_full_review,

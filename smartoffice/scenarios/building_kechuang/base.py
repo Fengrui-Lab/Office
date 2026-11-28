@@ -6,8 +6,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from smartoffice.apps.agent_user_interface import AgentUserInterface
-from smartoffice.apps.building_world import (
+from smartoffice.environment.apps.agent_user_interface import AgentUserInterface
+from smartoffice.environment.apps.building_world import (
     AirDeviceApp,
     BuildingSensorApp,
     BuildingWorldApp,
@@ -22,17 +22,17 @@ from smartoffice.apps.building_world import (
     ScheduleApp,
     VentilationApp,
 )
-from smartoffice.apps.building_world.room_loader import load_room_configuration
-from smartoffice.apps.building_world.runtime import (
+from smartoffice.environment.apps.building_world.room_loader import load_room_configuration
+from smartoffice.environment.apps.building_world.runtime import (
     BuildingWorldRuntime,
     OutdoorProvider,
     constant_outdoor_provider,
     utc_datetime,
 )
-from smartoffice.apps.building_world.types import PersonRole, PersonState
-from smartoffice.apps.system import SystemApp
-from smartoffice.physics.building.models import OutdoorConditions
-from smartoffice.scenarios.scenario import Scenario
+from smartoffice.environment.apps.building_world.types import PersonRole, PersonState
+from smartoffice.environment.apps.system import SystemApp
+from smartoffice.environment.physics.building.models import OutdoorConditions
+from smartoffice.scenarios.common.scenario import Scenario
 
 CST = timezone(timedelta(hours=8))
 
@@ -94,7 +94,7 @@ class KechuangBuildingScenario(Scenario):
         # The UI app turns the scenario briefing and final response into
         # first-class events, matching the current build_events_flow format.
         aui = AgentUserInterface()
-        room_config_dir = Path(__file__).parents[2] / "configs" / "rooms"
+        room_config_dir = Path(__file__).parents[2] / "environment" / "configs" / "rooms"
         configurations = tuple(
             load_room_configuration(room_config_dir / filename)
             for filename in ("k1324.yaml", "k1316.yaml", "k1315.yaml")

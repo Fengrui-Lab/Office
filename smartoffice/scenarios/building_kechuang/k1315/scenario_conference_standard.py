@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from smartoffice.apps.agent_user_interface import AgentUserInterface
-from smartoffice.apps.building_world import (
+from smartoffice.environment.apps.agent_user_interface import AgentUserInterface
+from smartoffice.environment.apps.building_world import (
     AirDeviceApp,
     BuildingEventType,
     BuildingSensorApp,
@@ -20,7 +20,7 @@ from smartoffice.apps.building_world import (
     ScheduleEntry,
     VentilationApp,
 )
-from smartoffice.apps.system import SystemApp
+from smartoffice.environment.apps.system import SystemApp
 from smartoffice.scenarios.building_kechuang.base import (
     CST,
     KechuangBuildingScenario,
@@ -32,9 +32,9 @@ from smartoffice.scenarios.building_kechuang.meeting_lifecycle import (
     event_types_in_order,
     install_normal_lifecycle,
 )
-from smartoffice.scenarios.registry import register_scenario
-from smartoffice.scenarios.validation_result import ScenarioValidationResult
-from smartoffice.types import EventRegisterer
+from smartoffice.scenarios.common.registry import register_scenario
+from smartoffice.scenarios.evaluation.validation_result import ScenarioValidationResult
+from smartoffice.shared.types import EventRegisterer
 
 ROOM_ID = "k1315"
 ZONE_ID = "k1315_conference_zone"

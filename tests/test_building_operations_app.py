@@ -3,8 +3,8 @@
 from datetime import timedelta
 from types import SimpleNamespace
 
-from smartoffice.agents.agent.agent import Agent
-from smartoffice.apps.building_world import (
+from smartoffice.agents.common.agent import Agent
+from smartoffice.environment.apps.building_world import (
     BuildingOperationsApp,
     BuildingWorldApp,
     HvacApp,
@@ -12,10 +12,10 @@ from smartoffice.apps.building_world import (
     PrintingApp,
     VentilationApp,
 )
-from smartoffice.apps.building_world.types import MeetingStatus, ReservationStatus
-from smartoffice.apps.system import SystemApp
-from smartoffice.controllers.engine import Engine
-from smartoffice.physics.building import SensorQuantity, SensorReading
+from smartoffice.environment.apps.building_world.types import MeetingStatus, ReservationStatus
+from smartoffice.environment.apps.system import SystemApp
+from smartoffice.scenarios.engine import Engine
+from smartoffice.environment.physics.building import SensorQuantity, SensorReading
 from smartoffice.scenarios.building_kechuang.l3.scenarios import L3_SCENARIO_CLASSES
 
 

@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-from smartoffice.apps.agent_user_interface import AgentUserInterface
-from smartoffice.apps.building_world import (
+from smartoffice.environment.apps.agent_user_interface import AgentUserInterface
+from smartoffice.environment.apps.building_world import (
     BuildingWorldApp,
     OccupancyApp,
     RoomApp,
     ScheduleApp,
 )
-from smartoffice.apps.building_world.datetime_utils import parse_datetime
-from smartoffice.apps.building_world.types import (
+from smartoffice.environment.apps.building_world.datetime_utils import parse_datetime
+from smartoffice.environment.apps.building_world.types import (
     BuildingEventType,
     MeetingStatus,
     ScheduleEntry,
@@ -20,9 +20,9 @@ from smartoffice.scenarios.building_kechuang.base import (
     collect_event_graph,
     local_timestamp,
 )
-from smartoffice.scenarios.registry import register_scenario
-from smartoffice.scenarios.validation_result import ScenarioValidationResult
-from smartoffice.types import EventRegisterer
+from smartoffice.scenarios.common.registry import register_scenario
+from smartoffice.scenarios.evaluation.validation_result import ScenarioValidationResult
+from smartoffice.shared.types import EventRegisterer
 
 START_AT = "2026-09-10T14:00:00+08:00"
 END_AT = "2026-09-10T15:00:00+08:00"

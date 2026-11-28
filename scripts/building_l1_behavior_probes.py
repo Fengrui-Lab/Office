@@ -9,7 +9,7 @@ from __future__ import annotations
 import copy
 from datetime import datetime
 
-from smartoffice.apps.building_world import BuildingWorldApp, PrintingApp
+from smartoffice.environment.apps.building_world import BuildingWorldApp, PrintingApp
 from smartoffice.scenarios.building_kechuang.l3.scenarios import L3_SCENARIO_CLASSES
 from smartoffice.scenarios.building_kechuang.l3.specs import ZONE_IDS
 from scripts.diagnose_building_l3_to_l1 import fresh_engine, invoke

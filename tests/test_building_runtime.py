@@ -4,22 +4,22 @@ from pathlib import Path
 
 import pytest
 
-from smartoffice.adapters.building import MqttSensorAdapter, SensorPointMapping
-from smartoffice.apps.building_world import (
+from smartoffice.environment.adapters.building import MqttSensorAdapter, SensorPointMapping
+from smartoffice.environment.apps.building_world import (
     AirDeviceApp,
     BuildingEventType,
     HvacApp,
     OccupancyApp,
 )
-from smartoffice.apps.building_world.room_loader import load_room_configuration
-from smartoffice.apps.building_world.runtime import (
+from smartoffice.environment.apps.building_world.room_loader import load_room_configuration
+from smartoffice.environment.apps.building_world.runtime import (
     BuildingWorldRuntime,
     constant_outdoor_provider,
 )
-from smartoffice.apps.building_world.sensor_app import BuildingSensorApp
-from smartoffice.apps.system import SystemApp
-from smartoffice.controllers.engine import Engine
-from smartoffice.physics.building import (
+from smartoffice.environment.apps.building_world.sensor_app import BuildingSensorApp
+from smartoffice.environment.apps.system import SystemApp
+from smartoffice.scenarios.engine import Engine
+from smartoffice.environment.physics.building import (
     OutdoorConditions,
     SensorQuantity,
     SensorReadRequest,
@@ -28,7 +28,7 @@ from smartoffice.scenarios.building_kechuang.scenario_room_booking import (
     ScenarioBuildingKechuangRoomBooking,
 )
 
-CONFIG_PATH = Path(__file__).parents[1] / "smartoffice" / "configs" / "rooms" / "k1324.yaml"
+CONFIG_PATH = Path(__file__).parents[1] / "smartoffice" / "environment" / "configs" / "rooms" / "k1324.yaml"
 START_AT = datetime(2026, 9, 10, 5, 0, tzinfo=timezone.utc)
 ZONE_ID = "k1324_office_zone"
 

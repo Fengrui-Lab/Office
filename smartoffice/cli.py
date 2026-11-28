@@ -7,27 +7,27 @@ import time
 from pathlib import Path
 from typing import Any
 
-from smartoffice.agents.agent.agent import AgentRunLimitExceeded
+from smartoffice.agents.common.agent import AgentRunLimitExceeded
 from smartoffice.agents.llm.base_llm import BaseLLM
-from smartoffice.controllers.agent_builder import (
+from smartoffice.agents.controllers.agent_builder import (
     AgentBuilder,
     AppAgentBuilder,
     build_controller_agent,
 )
-from smartoffice.controllers.agent_config import (
+from smartoffice.agents.controllers.agent_config import (
     AppAgentConfigBuilder,
     get_system_prompt_for_run,
 )
-from smartoffice.controllers.app_agent import apply_a2a_to_apps, collect_a2a_traces
-from smartoffice.controllers.engine import Engine
-from smartoffice.controllers.run_artifacts import (
+from smartoffice.agents.controllers.app_agent import apply_a2a_to_apps, collect_a2a_traces
+from smartoffice.scenarios.engine import Engine
+from smartoffice.scenarios.artifacts import (
     build_run_report,
     metric_totals,
     write_json,
     write_jsonl,
 )
-from smartoffice.scenarios.registry import get_scenario_class, list_scenarios
-from smartoffice.scenarios.workflow import Workflow
+from smartoffice.scenarios.common.registry import get_scenario_class, list_scenarios
+from smartoffice.shared.workflow import Workflow
 
 _LEGACY_ARTIFACT_SUFFIXES = (
     ".events.jsonl",
@@ -441,7 +441,7 @@ def main() -> None:
         if args.fair_building_eval and getattr(scenario, "building_runtime", None) is None:
             parser.error("--fair-building-eval requires a Building scenario")
         if args.fair_building_eval:
-            from smartoffice.apps.building_world.operations_app import BuildingOperationsApp
+            from smartoffice.environment.apps.building_world.operations_app import BuildingOperationsApp
 
             scenario.get_typed_app(BuildingOperationsApp).enable_fair_wait_policy()
         a2a_metadata = {"enabled": False}
@@ -486,7 +486,7 @@ def main() -> None:
             }
         multi_agent_system = None
         if args.building_agent_mode == "multi":
-            from smartoffice.controllers.building import (
+            from smartoffice.agents.building import (
                 SUPERVISOR_COORDINATION_PROMPT,
                 build_building_multi_agent_system,
                 select_supervisor_toolsets,
@@ -535,10 +535,10 @@ def main() -> None:
                 ),
             )
             if args.fair_building_eval:
-                from smartoffice.apps.building_world.operations_app import (
+                from smartoffice.environment.apps.building_world.operations_app import (
                     BuildingOperationsApp,
                 )
-                from smartoffice.controllers.building.fair_eval import (
+                from smartoffice.agents.building.fair_eval import (
                     install_single_agent_room_preflight,
                 )
 

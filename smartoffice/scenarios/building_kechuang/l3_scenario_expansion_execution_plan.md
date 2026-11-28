@@ -149,7 +149,7 @@ EvaluationSpec 定义成功；
 Controller 负责运行时规划和响应。
 ```
 
-房间容量、面积、设备和传感器等静态事实继续由 `smartoffice/configs/rooms/*.yaml`
+房间容量、面积、设备和传感器等静态事实继续由 `smartoffice/environment/configs/rooms/*.yaml`
 管理，不在每个 Scenario Spec 中重复。
 
 ## 6. 20 个 L3 候选目录

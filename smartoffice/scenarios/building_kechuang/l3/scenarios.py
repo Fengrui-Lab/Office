@@ -2,7 +2,7 @@
 
 from smartoffice.scenarios.building_kechuang.l3.base import SpecDrivenBuildingL3Scenario
 from smartoffice.scenarios.building_kechuang.l3.catalog import L3_SPECS
-from smartoffice.scenarios.registry import register_scenario
+from smartoffice.scenarios.common.registry import register_scenario
 
 
 def _registered(number: int):

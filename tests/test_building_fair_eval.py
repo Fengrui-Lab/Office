@@ -2,24 +2,24 @@
 
 from types import SimpleNamespace
 
-from smartoffice.agents.agent.agent import Agent
-from smartoffice.apps.building_world import (
+from smartoffice.agents.common.agent import Agent
+from smartoffice.environment.apps.building_world import (
     BuildingOperationsApp,
     BuildingWorldApp,
     VentilationApp,
 )
-from smartoffice.apps.building_world.types import DeviceType
-from smartoffice.controllers.building.fair_eval import install_single_agent_room_preflight
-from smartoffice.controllers.building.room_agents import RoomScopedToolset
-from smartoffice.controllers.engine import Engine
+from smartoffice.environment.apps.building_world.types import DeviceType
+from smartoffice.agents.building.fair_eval import install_single_agent_room_preflight
+from smartoffice.agents.building.room_agents import RoomScopedToolset
+from smartoffice.scenarios.engine import Engine
 from smartoffice.scenarios.building_kechuang.l3.scenarios import L3_SCENARIO_CLASSES
-from smartoffice.time_manager import TimeManager
+from smartoffice.shared.time_manager import TimeManager
 
 
 def test_explicit_clock_ignores_wall_latency_but_honors_advance(monkeypatch) -> None:
     clock = TimeManager(include_wall_time=False)
     clock.reset(start_time=1_000.0)
-    monkeypatch.setattr("smartoffice.time_manager.time.time", lambda: 9_999.0)
+    monkeypatch.setattr("smartoffice.shared.time_manager.time.time", lambda: 9_999.0)
 
     assert clock.time() == 1_000.0
     clock.add_offset(300.0)

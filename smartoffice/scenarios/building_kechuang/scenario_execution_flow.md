@@ -36,15 +36,15 @@ flowchart TD
 | 文件 | 职责 |
 |---|---|
 | [smartoffice/cli.py](../../cli.py) | 真实模型或 Oracle 的命令行入口、报告输出 |
-| [controllers/engine.py](../../controllers/engine.py) | 组织场景运行、注册 App、回放和评估 |
-| [scenarios/scenario.py](../scenario.py) | 通用 `Scenario.setup()` 生命周期 |
+| [scenarios/engine.py](../engine.py) | 组织场景运行、注册 App、回放和评估 |
+| [scenarios/common/scenario.py](../common/scenario.py) | 通用 `Scenario.setup()` 生命周期 |
 | [l3/scenarios.py](l3/scenarios.py) | 注册 20 个场景类，绑定对应 Spec |
 | [l3/specs.py](l3/specs.py) | 场景配置类型及约束 |
 | [l3/catalog.py](l3/catalog.py) | 各场景的具体配置 |
 | [base.py](base.py) | 三房间环境及工具初始化、时间推进 Hook |
 | [l3/base.py](l3/base.py) | L3 初始化、参考工作流、控制策略与验收 |
-| [SystemApp](../../apps/system.py) | Agent 时间推进接口与推进前检查 |
-| [BuildingWorldRuntime](../../apps/building_world/runtime.py) | 事件队列、物理时间步、传感更新与轨迹 |
+| [SystemApp](../../environment/apps/system.py) | Agent 时间推进接口与推进前检查 |
+| [BuildingWorldRuntime](../../environment/apps/building_world/runtime.py) | 事件队列、物理时间步、传感更新与轨迹 |
 | [L3 测试](../../../tests/test_building_l3_scenarios.py) | 参考路径回放与场景契约测试 |
 
 ## 3. 选择和实例化 Scenario

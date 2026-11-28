@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from smartoffice.controllers.engine import Engine
+from smartoffice.scenarios.engine import Engine
 from smartoffice.scenarios.building_kechuang.l1.manifest import (
     MANIFEST_PATH,
     ManifestError,
@@ -23,7 +23,7 @@ from smartoffice.scenarios.building_kechuang.l1.manifest import (
     load_manifest,
     validate_source_links,
 )
-from smartoffice.scenarios.registry import get_scenario_class
+from smartoffice.scenarios.common.registry import get_scenario_class
 
 DEFAULT_OUTPUT_DIR = (
     ROOT / "smartoffice" / "scenarios" / "building_kechuang" / "l1" / "generated"
@@ -42,7 +42,7 @@ from smartoffice.scenarios.building_kechuang.l1.base import (
     contract_timestamp,
 )
 from smartoffice.scenarios.building_kechuang.l1.manifest import load_contract
-from smartoffice.scenarios.registry import register_scenario
+from smartoffice.scenarios.common.registry import register_scenario
 
 CONTRACT = load_contract("{scenario_id}")
 

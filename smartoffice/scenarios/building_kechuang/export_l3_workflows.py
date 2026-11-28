@@ -11,7 +11,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Any
 
-from smartoffice.controllers.engine import Engine
+from smartoffice.scenarios.engine import Engine
 from smartoffice.scenarios.building_kechuang.l3.scenarios import L3_SCENARIO_CLASSES
 
 DEFAULT_OUTPUT_DIR = Path("workflow_exports/building_kechuang_l3_review")

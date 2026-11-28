@@ -6,8 +6,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
-from smartoffice.apps.building_world.types import BuildingEventType
-from smartoffice.physics.building.models import OutdoorConditions
+from smartoffice.environment.apps.building_world.types import BuildingEventType
+from smartoffice.environment.physics.building.models import OutdoorConditions
 from smartoffice.scenarios.building_kechuang.base import CST
 
 ROOM_CAPACITIES = {"k1324": 17, "k1316": 8, "k1315": 20}

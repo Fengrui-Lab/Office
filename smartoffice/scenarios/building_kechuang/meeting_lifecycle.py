@@ -6,15 +6,15 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from smartoffice.apps.building_world.building_world_app import BuildingWorldApp
-from smartoffice.apps.building_world.runtime import BuildingWorldRuntime
-from smartoffice.apps.building_world.types import (
+from smartoffice.environment.apps.building_world.building_world_app import BuildingWorldApp
+from smartoffice.environment.apps.building_world.runtime import BuildingWorldRuntime
+from smartoffice.environment.apps.building_world.types import (
     BuildingEvent,
     BuildingEventType,
     MeetingStatus,
     ReservationStatus,
 )
-from smartoffice.controllers.building import ScheduledBuildingEvent
+from smartoffice.environment.events import ScheduledBuildingEvent
 
 
 @dataclass(frozen=True)

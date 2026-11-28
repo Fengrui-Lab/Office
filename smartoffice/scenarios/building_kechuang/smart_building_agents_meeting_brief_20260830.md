@@ -75,9 +75,9 @@ Adapter / Simulator layer
 | `smartoffice/scenarios/building_kechuang/README.md` | 场景目录和 L3 说明 |
 | `smartoffice/scenarios/building_kechuang/l3/catalog.py` | 20 个 L3 的声明式定义 |
 | `smartoffice/scenarios/building_kechuang/l3/base.py` | 共享 L3 工作流、Oracle、验证逻辑 |
-| `smartoffice/apps/building_world/building_world_app.py` | BuildingWorld 工具集合入口 |
-| `smartoffice/apps/building_world/runtime.py` | Runtime 和 Event Queue 接入 |
-| `smartoffice/apps/system.py` | `advance_time()` 如何触发 domain runtime |
+| `smartoffice/environment/apps/building_world/building_world_app.py` | BuildingWorld 工具集合入口 |
+| `smartoffice/environment/apps/building_world/runtime.py` | Runtime 和 Event Queue 接入 |
+| `smartoffice/environment/apps/system.py` | `advance_time()` 如何触发 domain runtime |
 | `scripts/building_l3_live_runner.py` | 调用 vLLM 真实模型跑批量场景 |
 
 ## 5. FAIRY 从农业到智慧楼宇的继承关系

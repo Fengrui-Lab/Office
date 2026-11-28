@@ -7,8 +7,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from smartoffice.agents.agent.agent import Agent, AgentRunLimitExceeded
-from smartoffice.time_manager import TimeManager
+from smartoffice.agents.common.agent import Agent, AgentRunLimitExceeded
+from smartoffice.shared.time_manager import TimeManager
 
 
 def _agent() -> Agent:
