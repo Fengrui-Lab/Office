@@ -11,8 +11,8 @@ from datetime import datetime
 from pathlib import Path
 from unittest.mock import patch
 
-from smartoffice.scenarios.engine import Engine
-from smartoffice.scenarios.building_kechuang.l1.manifest import (
+from smartoffice.shared.engine import Engine
+from smartoffice.scenarios.building_tasks.l1.manifest import (
     WRITE_TOOLS,
     ManifestError,
     accepted_contracts,
@@ -37,7 +37,7 @@ from scripts.generate_building_l1_scenarios import (
 
 def _scenario_class(contract):
     importlib.import_module(
-        "smartoffice.scenarios.building_kechuang.l1.generated."
+        "smartoffice.scenarios.building_tasks.l1.generated."
         + contract["scenario_id"]
     )
     return get_scenario_class(contract["scenario_id"])

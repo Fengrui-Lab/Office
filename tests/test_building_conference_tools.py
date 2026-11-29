@@ -1,26 +1,26 @@
 from datetime import datetime, timezone
 from pathlib import Path
 
-from smartoffice.environment.apps.building_world import (
+from smartoffice.acps.apps.building_world import (
     BuildingEventType,
     LightingApp,
     MeetingEquipmentApp,
     PrintingApp,
     VentilationApp,
 )
-from smartoffice.environment.apps.building_world.room_loader import load_room_configuration
-from smartoffice.environment.apps.building_world.runtime import (
+from smartoffice.acps.apps.building_world.room_loader import load_room_configuration
+from smartoffice.acps.apps.building_world.runtime import (
     BuildingWorldRuntime,
     constant_outdoor_provider,
 )
-from smartoffice.environment.apps.system import SystemApp
-from smartoffice.scenarios.engine import Engine
-from smartoffice.environment.physics.building import OutdoorConditions
-from smartoffice.scenarios.building_kechuang.k1315.scenario_conference_standard import (
+from smartoffice.acps.apps.system import SystemApp
+from smartoffice.shared.engine import Engine
+from smartoffice.acps.physics.building import OutdoorConditions
+from smartoffice.scenarios.building_tasks.k1315.scenario_conference_standard import (
     ScenarioBuildingKechuangK1315ConferenceStandard,
 )
 
-CONFIG_PATH = Path(__file__).parents[1] / "smartoffice" / "environment" / "configs" / "rooms" / "k1315.yaml"
+CONFIG_PATH = Path(__file__).parents[1] / "smartoffice" / "acps" / "configs" / "rooms" / "k1315.yaml"
 ZONE_ID = "k1315_conference_zone"
 
 

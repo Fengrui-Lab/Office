@@ -22,15 +22,15 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from smartoffice.environment.apps.building_world.device_registry import DeviceRegistryApp
-from smartoffice.environment.apps.building_world.hvac_app import HvacApp
-from smartoffice.environment.apps.building_world.lighting_app import LightingApp
-from smartoffice.environment.apps.building_world.room_loader import load_room_configuration
-from smartoffice.environment.apps.building_world.runtime import BuildingWorldRuntime, constant_outdoor_provider
-from smartoffice.environment.apps.building_world.sensor_app import BuildingSensorApp
-from smartoffice.environment.apps.building_world.types import BuildingEvent, DeviceType
-from smartoffice.environment.apps.system import SystemApp
-from smartoffice.environment.physics.building.models import OutdoorConditions
+from smartoffice.acps.apps.building_world.device_registry import DeviceRegistryApp
+from smartoffice.acps.apps.building_world.hvac_app import HvacApp
+from smartoffice.acps.apps.building_world.lighting_app import LightingApp
+from smartoffice.acps.apps.building_world.room_loader import load_room_configuration
+from smartoffice.acps.apps.building_world.runtime import BuildingWorldRuntime, constant_outdoor_provider
+from smartoffice.acps.apps.building_world.sensor_app import BuildingSensorApp
+from smartoffice.acps.apps.building_world.types import BuildingEvent, DeviceType
+from smartoffice.acps.apps.system import SystemApp
+from smartoffice.acps.physics.building.models import OutdoorConditions
 from smartoffice.shared.time_manager import TimeManager
 
 
@@ -204,7 +204,7 @@ class Runner:
 
     def _initialize(self) -> None:
         configuration = load_room_configuration(
-            Path(__file__).resolve().parents[1] / "environment" / "configs" / "rooms" / f"{self._scene['room_id']}.yaml"
+            Path(__file__).resolve().parents[1] / "acps" / "configs" / "rooms" / f"{self._scene['room_id']}.yaml"
         )
         self._runtime = BuildingWorldRuntime.from_room_configuration(
             configuration,

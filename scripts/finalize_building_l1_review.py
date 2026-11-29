@@ -24,14 +24,14 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from smartoffice.environment.apps.building_world import BuildingWorldApp, PrintingApp
-from smartoffice.scenarios.building_kechuang.l1.manifest import (
+from smartoffice.acps.apps.building_world import BuildingWorldApp, PrintingApp
+from smartoffice.scenarios.building_tasks.l1.manifest import (
     MANIFEST_PATH,
     validate_manifest,
     validate_source_links,
 )
-from smartoffice.scenarios.building_kechuang.l3.scenarios import L3_SCENARIO_CLASSES
-from smartoffice.scenarios.building_kechuang.scenario_room_booking import (
+from smartoffice.scenarios.building_tasks.l3.scenarios import L3_SCENARIO_CLASSES
+from smartoffice.scenarios.building_tasks.scenario_room_booking import (
     ScenarioBuildingKechuangRoomBooking,
 )
 from scripts.diagnose_building_l3_to_l1 import analyze_source, fresh_engine, invoke

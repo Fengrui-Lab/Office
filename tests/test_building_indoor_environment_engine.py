@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from smartoffice.environment.physics.building import (
+from smartoffice.acps.physics.building import (
     BuildingObservationModel,
     BuildingPhysicsOrchestrator,
     HvacCommand,

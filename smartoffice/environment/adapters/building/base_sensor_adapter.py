@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from threading import RLock
 from typing import Callable, Iterable, Mapping
 
-from smartoffice.environment.physics.building.sensor_api import (
+from smartoffice.acps.physics.building.sensor_api import (
     EXPECTED_UNITS,
     SensorProvider,
     SensorPublisher,

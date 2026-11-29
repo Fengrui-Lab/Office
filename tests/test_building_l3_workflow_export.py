@@ -2,7 +2,7 @@
 
 import json
 
-from smartoffice.scenarios.building_kechuang.export_l3_workflows import (
+from smartoffice.scenarios.building_tasks.export_l3_workflows import (
     export_l3_workflows,
 )
 

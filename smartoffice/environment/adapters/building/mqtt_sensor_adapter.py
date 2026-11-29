@@ -7,7 +7,7 @@ from datetime import datetime
 from typing import Any, Callable, Mapping
 
 from smartoffice.environment.adapters.building.base_sensor_adapter import PushSensorAdapter
-from smartoffice.environment.physics.building.sensor_api import SensorQuality, SensorReading
+from smartoffice.acps.physics.building.sensor_api import SensorQuality, SensorReading
 
 
 PayloadDecoder = Callable[[bytes | str], Mapping[str, Any]]

@@ -9,18 +9,18 @@ from typing import Any
 
 from smartoffice.agents.common.agent import AgentRunLimitExceeded
 from smartoffice.agents.llm.base_llm import BaseLLM
-from smartoffice.agents.controllers.agent_builder import (
+from smartoffice.agents.execution_modes.single_agent.agent_builder import (
     AgentBuilder,
     AppAgentBuilder,
     build_controller_agent,
 )
-from smartoffice.agents.controllers.agent_config import (
+from smartoffice.agents.common.agent_config import (
     AppAgentConfigBuilder,
     get_system_prompt_for_run,
 )
-from smartoffice.agents.controllers.app_agent import apply_a2a_to_apps, collect_a2a_traces
-from smartoffice.scenarios.engine import Engine
-from smartoffice.scenarios.artifacts import (
+from smartoffice.agents.common.app_agent import apply_a2a_to_apps, collect_a2a_traces
+from smartoffice.shared.engine import Engine
+from smartoffice.shared.artifacts import (
     build_run_report,
     metric_totals,
     write_json,
@@ -441,7 +441,7 @@ def main() -> None:
         if args.fair_building_eval and getattr(scenario, "building_runtime", None) is None:
             parser.error("--fair-building-eval requires a Building scenario")
         if args.fair_building_eval:
-            from smartoffice.environment.apps.building_world.operations_app import BuildingOperationsApp
+            from smartoffice.acps.apps.building_world.operations_app import BuildingOperationsApp
 
             scenario.get_typed_app(BuildingOperationsApp).enable_fair_wait_policy()
         a2a_metadata = {"enabled": False}
@@ -486,7 +486,7 @@ def main() -> None:
             }
         multi_agent_system = None
         if args.building_agent_mode == "multi":
-            from smartoffice.agents.building import (
+            from smartoffice.agents.execution_modes.multi_agent import (
                 SUPERVISOR_COORDINATION_PROMPT,
                 build_building_multi_agent_system,
                 select_supervisor_toolsets,
@@ -535,10 +535,10 @@ def main() -> None:
                 ),
             )
             if args.fair_building_eval:
-                from smartoffice.environment.apps.building_world.operations_app import (
+                from smartoffice.acps.apps.building_world.operations_app import (
                     BuildingOperationsApp,
                 )
-                from smartoffice.agents.building.fair_eval import (
+                from smartoffice.agents.execution_modes.single_agent.fair_eval import (
                     install_single_agent_room_preflight,
                 )
 

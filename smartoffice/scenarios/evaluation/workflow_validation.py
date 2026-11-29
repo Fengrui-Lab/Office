@@ -331,7 +331,7 @@ def ensure_oracle_workflow(scenario: Any) -> dict[str, dict[str, Any]]:
     if cached is not None:
         return cached
 
-    from smartoffice.scenarios.engine import Engine
+    from smartoffice.shared.engine import Engine
 
     oracle_scenario = scenario.__class__()
     for attr in ("start_time", "seed", "detailed_briefing"):

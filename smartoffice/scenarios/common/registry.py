@@ -40,7 +40,7 @@ def _import_known_scenarios() -> None:
     import pkgutil
 
     for package in (
-        "smartoffice.scenarios.building_kechuang",
+        "smartoffice.scenarios.building_tasks",
     ):
         mod = importlib.import_module(package)
         for info in pkgutil.walk_packages(mod.__path__, package + "."):

@@ -1,22 +1,22 @@
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from smartoffice.environment.apps.building_world import (
+from smartoffice.acps.apps.building_world import (
     BuildingEvent,
     BuildingEventType,
     DeviceHealth,
 )
-from smartoffice.environment.apps.building_world.room_loader import load_room_configuration
-from smartoffice.environment.apps.building_world.runtime import (
+from smartoffice.acps.apps.building_world.room_loader import load_room_configuration
+from smartoffice.acps.apps.building_world.runtime import (
     BuildingWorldRuntime,
     constant_outdoor_provider,
 )
 from smartoffice.environment.events import BuildingEventQueue, BuildingTriggerPolicy
-from smartoffice.environment.physics.building import OutdoorConditions
+from smartoffice.acps.physics.building import OutdoorConditions
 
 
 CONFIG_PATH = (
-    Path(__file__).parents[1] / "smartoffice" / "environment" / "configs" / "rooms" / "k1324.yaml"
+    Path(__file__).parents[1] / "smartoffice" / "acps" / "configs" / "rooms" / "k1324.yaml"
 )
 START_AT = datetime(2026, 9, 10, 5, 0, tzinfo=timezone.utc)
 

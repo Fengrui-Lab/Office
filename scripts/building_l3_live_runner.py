@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
-from smartoffice.scenarios.building_kechuang.l3.catalog import L3_SPECS
+from smartoffice.scenarios.building_tasks.l3.catalog import L3_SPECS
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_ENDPOINT = os.getenv(

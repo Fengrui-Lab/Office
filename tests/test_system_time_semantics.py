@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from smartoffice.environment.apps.system import SystemApp
+from smartoffice.acps.apps.system import SystemApp
 
 
 def test_system_time_exposes_explicit_local_and_utc_values() -> None:

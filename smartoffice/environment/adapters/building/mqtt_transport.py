@@ -15,7 +15,7 @@ from threading import Event
 from typing import Any, Protocol, Self
 
 from smartoffice.environment.adapters.building.mqtt_sensor_adapter import MqttSensorAdapter
-from smartoffice.environment.physics.building.sensor_api import SensorReading
+from smartoffice.acps.physics.building.sensor_api import SensorReading
 
 
 class MqttClient(Protocol):

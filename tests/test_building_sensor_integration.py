@@ -7,12 +7,12 @@ from smartoffice.environment.adapters.building import (
     SensorPointMapping,
     SimulatedSensorAdapter,
 )
-from smartoffice.environment.apps.building_world import (
+from smartoffice.acps.apps.building_world import (
     BuildingSensorApp,
     SensorHub,
     SensorShadowEvaluator,
 )
-from smartoffice.environment.physics.building import (
+from smartoffice.acps.physics.building import (
     BuildingObservationModel,
     BuildingPhysicsOrchestrator,
     IndoorEnvironmentEngine,

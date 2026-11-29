@@ -1,5 +1,5 @@
-from smartoffice.agents.controllers.agent_builder import AgentBuilder
-from smartoffice.agents.controllers.agent_config import (
+from smartoffice.agents.execution_modes.single_agent.agent_builder import AgentBuilder
+from smartoffice.agents.common.agent_config import (
     BUILDING_WORLD_FUNCTION_CALL_SYSTEM_PROMPT,
     DEFAULT_FUNCTION_CALL_SYSTEM_PROMPT,
     AgentConfigBuilder,

@@ -4,10 +4,10 @@ from datetime import timedelta
 
 import pytest
 
-from smartoffice.environment.apps.building_world import BuildingOperationsApp, HvacApp, PrintingApp
-from smartoffice.environment.apps.system import SystemApp
-from smartoffice.scenarios.engine import Engine
-from smartoffice.scenarios.building_kechuang.l3.scenarios import L3_SCENARIO_CLASSES
+from smartoffice.acps.apps.building_world import BuildingOperationsApp, HvacApp, PrintingApp
+from smartoffice.acps.apps.system import SystemApp
+from smartoffice.shared.engine import Engine
+from smartoffice.scenarios.building_tasks.l3.scenarios import L3_SCENARIO_CLASSES
 
 
 def _scenario(index=0):

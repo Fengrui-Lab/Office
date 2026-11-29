@@ -14,13 +14,13 @@ from smartoffice.environment.adapters.building import (
     MqttSensorPublisher,
     SensorPointMapping,
 )
-from smartoffice.environment.apps.building_world.room_loader import LoadedRoomConfiguration
-from smartoffice.environment.apps.building_world.runtime import (
+from smartoffice.acps.apps.building_world.room_loader import LoadedRoomConfiguration
+from smartoffice.acps.apps.building_world.runtime import (
     BuildingWorldRuntime,
     constant_outdoor_provider,
 )
-from smartoffice.environment.physics.building.models import OutdoorConditions
-from smartoffice.environment.physics.building.sensor_api import (
+from smartoffice.acps.physics.building.models import OutdoorConditions
+from smartoffice.acps.physics.building.sensor_api import (
     EXPECTED_UNITS,
     SensorQuantity,
     SensorReading,
@@ -187,7 +187,7 @@ def create_runtime(
 
 
 def _default_room_config_paths() -> tuple[Path, ...]:
-    room_directory = Path(__file__).parents[2] / "configs" / "rooms"
+    room_directory = Path(__file__).parents[3] / "acps" / "configs" / "rooms"
     return tuple(
         room_directory / filename
         for filename in ("k1324.yaml", "k1316.yaml", "k1315.yaml")
@@ -223,7 +223,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    from smartoffice.environment.apps.building_world.room_loader import load_room_configuration
+    from smartoffice.acps.apps.building_world.room_loader import load_room_configuration
 
     args = _build_parser().parse_args(argv)
     paths = tuple(args.room_config or _default_room_config_paths())

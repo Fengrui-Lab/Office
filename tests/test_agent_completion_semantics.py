@@ -7,13 +7,13 @@ import unittest
 from types import SimpleNamespace
 
 from smartoffice.agents.common.agent import Agent
-from smartoffice.environment.apps.agent_user_interface import AgentUserInterface
-from smartoffice.environment.apps.building_world import BuildingOperationsApp
-from smartoffice.scenarios.engine import Engine
-from smartoffice.scenarios.building_kechuang.l1.generated.scenario_building_kechuang_l1_power_constrained_adjustment import (
+from smartoffice.acps.apps.agent_user_interface import AgentUserInterface
+from smartoffice.acps.apps.building_world import BuildingOperationsApp
+from smartoffice.shared.engine import Engine
+from smartoffice.scenarios.building_tasks.l1.generated.scenario_building_kechuang_l1_power_constrained_adjustment import (
     ScenarioBuildingKechuangL1PowerConstrainedAdjustment,
 )
-from smartoffice.scenarios.building_kechuang.l1.manifest import (
+from smartoffice.scenarios.building_tasks.l1.manifest import (
     accepted_contracts,
     load_manifest,
 )

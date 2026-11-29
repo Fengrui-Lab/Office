@@ -7,11 +7,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from smartoffice.environment.apps.building_world import BuildingOperationsApp
-from smartoffice.environment.apps.building_world.types import BuildingEventType
-from smartoffice.agents.building.room_agents import RoomAgentRegistry
-from smartoffice.scenarios.engine import Engine
-from smartoffice.scenarios.building_kechuang.l3.scenarios import L3_SCENARIO_CLASSES
+from smartoffice.acps.apps.building_world import BuildingOperationsApp
+from smartoffice.acps.apps.building_world.types import BuildingEventType
+from smartoffice.agents.execution_modes.multi_agent.room_agents import RoomAgentRegistry
+from smartoffice.shared.engine import Engine
+from smartoffice.scenarios.building_tasks.l3.scenarios import L3_SCENARIO_CLASSES
 
 
 class _LLM:

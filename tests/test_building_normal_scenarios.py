@@ -1,17 +1,17 @@
 import pytest
 
-from smartoffice.environment.apps.building_world import BuildingEventType
-from smartoffice.scenarios.engine import Engine
-from smartoffice.scenarios.building_kechuang.k1315.scenario_conference_standard import (
+from smartoffice.acps.apps.building_world import BuildingEventType
+from smartoffice.shared.engine import Engine
+from smartoffice.scenarios.building_tasks.k1315.scenario_conference_standard import (
     ScenarioBuildingKechuangK1315ConferenceStandard,
 )
-from smartoffice.scenarios.building_kechuang.k1316.scenario_seminar_standard import (
+from smartoffice.scenarios.building_tasks.k1316.scenario_seminar_standard import (
     ScenarioBuildingKechuangK1316SeminarStandard,
 )
-from smartoffice.scenarios.building_kechuang.k1324.scenario_climate_coordination import (
+from smartoffice.scenarios.building_tasks.k1324.scenario_climate_coordination import (
     ScenarioBuildingKechuangK1324ClimateCoordination,
 )
-from smartoffice.scenarios.building_kechuang.k1324.scenario_occupancy_ramp import (
+from smartoffice.scenarios.building_tasks.k1324.scenario_occupancy_ramp import (
     OCCUPANCY_TIMELINE,
     ScenarioBuildingKechuangK1324OccupancyRamp,
 )

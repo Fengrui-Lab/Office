@@ -16,9 +16,9 @@ from smartoffice.environment.adapters.building import (
     MqttSensorPublisher,
     MqttSensorSubscriber,
 )
-from smartoffice.environment.apps.building_world.room_loader import load_room_configuration
-from smartoffice.environment.apps.building_world.sensor_hub import SensorHub
-from smartoffice.environment.physics.building import (
+from smartoffice.acps.apps.building_world.room_loader import load_room_configuration
+from smartoffice.acps.apps.building_world.sensor_hub import SensorHub
+from smartoffice.acps.physics.building import (
     SensorQuality,
     SensorQuantity,
     SensorReading,
@@ -32,7 +32,7 @@ from smartoffice.environment.simulators.building import (
 from smartoffice.environment.simulators.building.mqtt_sensor_simulator import create_runtime
 
 NOW = datetime(2026, 8, 17, 12, 0, tzinfo=timezone.utc)
-ROOM_CONFIG_DIRECTORY = Path(__file__).parents[1] / "smartoffice" / "environment" / "configs" / "rooms"
+ROOM_CONFIG_DIRECTORY = Path(__file__).parents[1] / "smartoffice" / "acps" / "configs" / "rooms"
 
 
 class FakeMqttClient:

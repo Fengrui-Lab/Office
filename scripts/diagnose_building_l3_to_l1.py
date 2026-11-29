@@ -2,7 +2,7 @@
 
 This is a diagnostic prototype, not a registered-scenario generator. No count
 quota or automatic semantic deduplication is applied. See the Chinese standard
-in smartoffice/scenarios/building_kechuang/l3-to-l1-split-standard.zh.md.
+in smartoffice/scenarios/building_tasks/l3-to-l1-split-standard.zh.md.
 """
 
 from __future__ import annotations
@@ -25,9 +25,9 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from smartoffice.agents.common.toolset_builder import build_toolset
-from smartoffice.environment.apps.building_world import PrintingApp
-from smartoffice.scenarios.engine import Engine
-from smartoffice.scenarios.building_kechuang.l3.scenarios import L3_SCENARIO_CLASSES
+from smartoffice.acps.apps.building_world import PrintingApp
+from smartoffice.shared.engine import Engine
+from smartoffice.scenarios.building_tasks.l3.scenarios import L3_SCENARIO_CLASSES
 
 DEFAULT_OUTPUT = PROJECT_ROOT / "workflow_exports/building_l3_to_l1_diagnostic"
 ROOM_RE = re.compile(r"\bk(?:1324|1315|1316)(?=_|\b)")
@@ -47,15 +47,15 @@ GOALS = {
 def source_fingerprint() -> str:
     digest = hashlib.sha256()
     for relative in (
-        "smartoffice/scenarios/building_kechuang/l3/catalog.py",
-        "smartoffice/scenarios/building_kechuang/l3/specs.py",
-        "smartoffice/scenarios/building_kechuang/l3/base.py",
-        "smartoffice/environment/apps/building_world/printing_app.py",
-        "smartoffice/environment/apps/building_world/hvac_app.py",
-        "smartoffice/environment/apps/building_world/lighting_app.py",
-        "smartoffice/environment/apps/building_world/schedule_app.py",
-        "smartoffice/environment/apps/building_world/operations_app.py",
-        "smartoffice/environment/apps/building_world/runtime.py",
+        "smartoffice/scenarios/building_tasks/l3/catalog.py",
+        "smartoffice/scenarios/building_tasks/l3/specs.py",
+        "smartoffice/scenarios/building_tasks/l3/base.py",
+        "smartoffice/acps/apps/building_world/printing_app.py",
+        "smartoffice/acps/apps/building_world/hvac_app.py",
+        "smartoffice/acps/apps/building_world/lighting_app.py",
+        "smartoffice/acps/apps/building_world/schedule_app.py",
+        "smartoffice/acps/apps/building_world/operations_app.py",
+        "smartoffice/acps/apps/building_world/runtime.py",
     ):
         digest.update(relative.encode())
         digest.update((PROJECT_ROOT / relative).read_bytes())

@@ -4,7 +4,7 @@ from datetime import timedelta
 from types import SimpleNamespace
 
 from smartoffice.agents.common.agent import Agent
-from smartoffice.environment.apps.building_world import (
+from smartoffice.acps.apps.building_world import (
     BuildingOperationsApp,
     BuildingWorldApp,
     HvacApp,
@@ -12,11 +12,11 @@ from smartoffice.environment.apps.building_world import (
     PrintingApp,
     VentilationApp,
 )
-from smartoffice.environment.apps.building_world.types import MeetingStatus, ReservationStatus
-from smartoffice.environment.apps.system import SystemApp
-from smartoffice.scenarios.engine import Engine
-from smartoffice.environment.physics.building import SensorQuantity, SensorReading
-from smartoffice.scenarios.building_kechuang.l3.scenarios import L3_SCENARIO_CLASSES
+from smartoffice.acps.apps.building_world.types import MeetingStatus, ReservationStatus
+from smartoffice.acps.apps.system import SystemApp
+from smartoffice.shared.engine import Engine
+from smartoffice.acps.physics.building import SensorQuantity, SensorReading
+from smartoffice.scenarios.building_tasks.l3.scenarios import L3_SCENARIO_CLASSES
 
 
 def test_l3_operational_status_blocks_early_completion_without_future_leak() -> None:

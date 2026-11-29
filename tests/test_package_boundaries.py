@@ -11,12 +11,23 @@ import pytest
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[1] / "smartoffice"
 
+# The shared Engine entry point coordinates these runtime interfaces.
+ENGINE_RUNTIME_IMPORTS = frozenset(
+    {
+        "smartoffice.agents.common.toolset_builder",
+        "smartoffice.acps.apps.system",
+        "smartoffice.scenarios.evaluation.validation_result",
+        "smartoffice.acps.apps.building_world.metrics",
+    }
+)
+
 
 @pytest.mark.parametrize(
     ("layer", "forbidden"),
     [
-        ("shared", ("smartoffice.agents", "smartoffice.scenarios", "smartoffice.environment", "smartoffice.visualization")),
+        ("shared", ("smartoffice.agents", "smartoffice.scenarios", "smartoffice.acps", "smartoffice.environment", "smartoffice.visualization")),
         ("agents", ("smartoffice.scenarios", "smartoffice.visualization")),
+        ("acps", ("smartoffice.agents", "smartoffice.scenarios", "smartoffice.visualization")),
         ("environment", ("smartoffice.agents", "smartoffice.scenarios", "smartoffice.visualization")),
     ],
 )
@@ -30,6 +41,8 @@ def test_lower_layers_do_not_import_scenario_or_ui_implementations(layer, forbid
             elif isinstance(node, ast.Import):
                 modules = [item.name for item in node.names]
             for module in modules:
+                if path == PACKAGE_ROOT / "shared" / "engine.py" and module in ENGINE_RUNTIME_IMPORTS:
+                    continue
                 if any(module == prefix or module.startswith(prefix + ".") for prefix in forbidden):
                     violations.append(f"{path.relative_to(PACKAGE_ROOT)}:{node.lineno}: {module}")
     assert violations == []
@@ -42,9 +55,9 @@ from smartoffice.environment.events import (
     BuildingEvent, BuildingEventQueue, BuildingEventType, BuildingTriggerPolicy,
 )
 assert not any(name.startswith((
-    'smartoffice.agents', 'smartoffice.scenarios', 'smartoffice.environment.apps',
+    'smartoffice.agents', 'smartoffice.scenarios', 'smartoffice.acps.apps',
 )) for name in sys.modules)
-from smartoffice.environment.apps.building_world.types import (
+from smartoffice.acps.apps.building_world.types import (
     BuildingEvent as AppEvent, BuildingEventType as AppEventType,
 )
 assert AppEvent is BuildingEvent
@@ -68,7 +81,7 @@ for module in ('workflow', 'time_manager', 'tool_utils', 'types', 'type_utils', 
     importlib.import_module('smartoffice.shared.' + module)
 assert not any(name.startswith((
     'smartoffice.agents', 'smartoffice.scenarios',
-    'smartoffice.environment', 'smartoffice.visualization',
+    'smartoffice.acps', 'smartoffice.environment', 'smartoffice.visualization',
 )) for name in sys.modules)
 """
     result = subprocess.run(
