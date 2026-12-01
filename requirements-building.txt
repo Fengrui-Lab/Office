@@ -2,6 +2,7 @@
 # FAIRY's compatible-provider clients are currently validated against the
 # OpenAI Python 1.x constructor semantics.
 openai>=1.40,<2
+typesafe-sdk>=0.7.5,<0.8
 
 # Real-sensor gateway client. The Building adapter itself remains protocol-only.
 paho-mqtt>=2,<3
