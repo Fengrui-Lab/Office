@@ -7,10 +7,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from smartoffice.acps.apps.building_world import BuildingOperationsApp
-from smartoffice.acps.apps.building_world.types import BuildingEventType
-from smartoffice.agents.execution_modes.multi_agent.room_agents import RoomAgentRegistry
-from smartoffice.shared.engine import Engine
+from smartoffice.cps.apps.building_world import BuildingOperationsApp
+from smartoffice.cps.apps.building_world.types import BuildingEventType
+from smartoffice.agents.execution_modes.multi_agent.native.room_agents import RoomAgentRegistry
+from smartoffice.events.engine import Engine
 from smartoffice.scenarios.building_tasks.l3.scenarios import L3_SCENARIO_CLASSES
 
 

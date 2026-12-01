@@ -67,7 +67,7 @@ Agent 通过现有的设备查询、灯光、空调、传感器和时间工具�
 
 | 数据 | 保存位置 / 所有者 |
 |---|---|
-| 已有设备、额定功率、房间物理参数 | 原 `smartoffice/environment/configs/rooms/` 配置 |
+| 已有设备、额定功率、房间物理参数 | 原 `smartoffice/cps/configs/rooms/` 配置 |
 | 视觉布局、GLB 引用、设备绑定、初始命令 | `.office/scenes/<room_id>.json` |
 | 当前设备状态 | 本次 Runner 内的 `BuildingWorldApp` |
 | 环境演化与观测 | 现有 Building Runtime、Physics、SensorHub |

@@ -118,7 +118,7 @@ smartoffice/
 
 ## 2. 建筑领域类型与状态模型
 
-- [ ] 在 `smartoffice/environment/apps/building_world/types.py` 定义 `RoomStaticSpec`。
+- [ ] 在 `smartoffice/cps/apps/building_world/types.py` 定义 `RoomStaticSpec`。
 - [x] 定义 `RoomDynamicState`；环境隐藏真值继续由 Physics `ZoneState` 持有。
 - [x] 定义 `ZoneSpec`，支持会议区、办公区、出入口等空间分区。
 - [x] 定义 `PersonState`、`PersonRole` 和人员当前位置。

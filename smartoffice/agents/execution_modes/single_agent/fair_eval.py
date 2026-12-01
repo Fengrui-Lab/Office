@@ -5,8 +5,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from smartoffice.acps.apps.building_world.operations_app import BuildingOperationsApp
-from smartoffice.agents.execution_modes.multi_agent.room_agents import DEFAULT_ROOM_TOOL_NAMES
+from smartoffice.cps.apps.building_world.operations_app import BuildingOperationsApp
+from smartoffice.agents.execution_modes.multi_agent.native.room_agents import DEFAULT_ROOM_TOOL_NAMES
 
 
 def install_single_agent_room_preflight(

@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from smartoffice.shared.engine import Engine
+from smartoffice.events.engine import Engine
 from smartoffice.scenarios.building_tasks.l1.manifest import (
     MANIFEST_PATH,
     ManifestError,

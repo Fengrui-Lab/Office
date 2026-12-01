@@ -4,9 +4,9 @@ from datetime import timedelta
 
 import pytest
 
-from smartoffice.acps.apps.building_world import BuildingOperationsApp, HvacApp, PrintingApp
-from smartoffice.acps.apps.system import SystemApp
-from smartoffice.shared.engine import Engine
+from smartoffice.cps.apps.building_world import BuildingOperationsApp, HvacApp, PrintingApp
+from smartoffice.cps.apps.system import SystemApp
+from smartoffice.events.engine import Engine
 from smartoffice.scenarios.building_tasks.l3.scenarios import L3_SCENARIO_CLASSES
 
 

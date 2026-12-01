@@ -7,7 +7,7 @@ import unittest
 from datetime import datetime
 from unittest.mock import patch
 
-from smartoffice.shared.engine import Engine
+from smartoffice.events.engine import Engine
 from smartoffice.scenarios.building_tasks.l3.scenarios import L3_SCENARIO_CLASSES
 from scripts.diagnose_building_l3_to_l1 import (
     analyze_source, print_verdict, probe_printing,

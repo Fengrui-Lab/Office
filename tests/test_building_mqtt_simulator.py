@@ -10,29 +10,29 @@ from typing import Any
 
 import pytest
 
-from smartoffice.environment.adapters.building import (
+from smartoffice.cps.adapters.building import (
     MqttConnectionSettings,
     MqttSensorAdapter,
     MqttSensorPublisher,
     MqttSensorSubscriber,
 )
-from smartoffice.acps.apps.building_world.room_loader import load_room_configuration
-from smartoffice.acps.apps.building_world.sensor_hub import SensorHub
-from smartoffice.acps.physics.building import (
+from smartoffice.cps.apps.building_world.room_loader import load_room_configuration
+from smartoffice.cps.apps.building_world.sensor_hub import SensorHub
+from smartoffice.cps.physics.building import (
     SensorQuality,
     SensorQuantity,
     SensorReading,
     SensorReadRequest,
 )
-from smartoffice.environment.simulators.building import (
+from smartoffice.cps.simulators.building import (
     BuildingMqttSensorSimulator,
     build_sensor_point_mappings,
     build_sensor_topics,
 )
-from smartoffice.environment.simulators.building.mqtt_sensor_simulator import create_runtime
+from smartoffice.cps.simulators.building.mqtt_sensor_simulator import create_runtime
 
 NOW = datetime(2026, 8, 17, 12, 0, tzinfo=timezone.utc)
-ROOM_CONFIG_DIRECTORY = Path(__file__).parents[1] / "smartoffice" / "acps" / "configs" / "rooms"
+ROOM_CONFIG_DIRECTORY = Path(__file__).parents[1] / "smartoffice" / "cps" / "configs" / "rooms"
 
 
 class FakeMqttClient:

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from smartoffice.acps.apps.building_world.types import BuildingEventType
+from smartoffice.cps.apps.building_world.types import BuildingEventType
 from smartoffice.scenarios.building_tasks.l3.specs import (
     BuildingL3Spec,
     EvaluationSpec,

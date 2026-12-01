@@ -4,15 +4,15 @@ from datetime import timedelta
 
 import pytest
 
-from smartoffice.acps.apps.building_world import BuildingOperationsApp
-from smartoffice.acps.apps.building_world.device_plans import canonical_goals
-from smartoffice.acps.apps.building_world.types import BuildingEventType
-from smartoffice.agents.execution_modes.multi_agent.multi_agent import (
+from smartoffice.cps.apps.building_world import BuildingOperationsApp
+from smartoffice.cps.apps.building_world.device_plans import canonical_goals
+from smartoffice.cps.apps.building_world.types import BuildingEventType
+from smartoffice.agents.execution_modes.multi_agent.native.supervisor_agent import (
     BuildingMultiAgentSystem,
     RoomAgentManagerApp,
 )
-from smartoffice.agents.execution_modes.multi_agent.room_agents import RoomAgentRegistry
-from smartoffice.shared.engine import Engine
+from smartoffice.agents.execution_modes.multi_agent.native.room_agents import RoomAgentRegistry
+from smartoffice.events.engine import Engine
 from smartoffice.scenarios.building_tasks.l3.scenarios import L3_SCENARIO_CLASSES
 
 

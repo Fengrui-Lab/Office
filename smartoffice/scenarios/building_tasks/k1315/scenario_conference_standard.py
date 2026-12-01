@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from smartoffice.acps.apps.agent_user_interface import AgentUserInterface
-from smartoffice.acps.apps.building_world import (
+from smartoffice.cps.apps.agent_user_interface import AgentUserInterface
+from smartoffice.cps.apps.building_world import (
     AirDeviceApp,
     BuildingEventType,
     BuildingSensorApp,
@@ -20,7 +20,7 @@ from smartoffice.acps.apps.building_world import (
     ScheduleEntry,
     VentilationApp,
 )
-from smartoffice.acps.apps.system import SystemApp
+from smartoffice.cps.apps.system import SystemApp
 from smartoffice.scenarios.building_tasks.base import (
     CST,
     KechuangBuildingScenario,

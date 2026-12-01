@@ -8,9 +8,9 @@ from typing import Any
 from smartoffice.agents.common.agent import Agent, AgentRunLimitExceeded
 from smartoffice.agents.common.base_agent import CST
 from smartoffice.agents.common.messages import Messages
-from smartoffice.acps.apps.agent_user_interface import AgentUserInterface
-from smartoffice.acps.apps.app import App
-from smartoffice.acps.apps.system import SystemApp
+from smartoffice.cps.apps.agent_user_interface import AgentUserInterface
+from smartoffice.cps.apps.app import App
+from smartoffice.cps.apps.system import SystemApp
 from smartoffice.shared.workflow import Workflow
 from smartoffice.shared.tool_utils import OperationType, app_tool
 from smartoffice.shared.types import event_registered

@@ -3,15 +3,15 @@
 from types import SimpleNamespace
 
 from smartoffice.agents.common.agent import Agent
-from smartoffice.acps.apps.building_world import (
+from smartoffice.cps.apps.building_world import (
     BuildingOperationsApp,
     BuildingWorldApp,
     VentilationApp,
 )
-from smartoffice.acps.apps.building_world.types import DeviceType
+from smartoffice.cps.apps.building_world.types import DeviceType
 from smartoffice.agents.execution_modes.single_agent.fair_eval import install_single_agent_room_preflight
-from smartoffice.agents.execution_modes.multi_agent.room_agents import RoomScopedToolset
-from smartoffice.shared.engine import Engine
+from smartoffice.agents.execution_modes.multi_agent.native.room_agents import RoomScopedToolset
+from smartoffice.events.engine import Engine
 from smartoffice.scenarios.building_tasks.l3.scenarios import L3_SCENARIO_CLASSES
 from smartoffice.shared.time_manager import TimeManager
 

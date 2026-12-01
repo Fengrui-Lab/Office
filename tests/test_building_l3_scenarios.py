@@ -6,18 +6,18 @@ from types import SimpleNamespace
 import pytest
 
 from smartoffice.agents.common.toolset_builder import build_toolset
-from smartoffice.acps.apps.building_world import (
+from smartoffice.cps.apps.building_world import (
     BuildingSensorApp,
     BuildingWorldApp,
     PrintingApp,
 )
-from smartoffice.acps.apps.system import SystemApp
-from smartoffice.agents.execution_modes.multi_agent import (
+from smartoffice.cps.apps.system import SystemApp
+from smartoffice.agents.execution_modes.multi_agent.native import (
     RoomScopedToolset,
     build_building_multi_agent_system,
     select_supervisor_toolsets,
 )
-from smartoffice.shared.engine import Engine
+from smartoffice.events.engine import Engine
 from smartoffice.scenarios.building_tasks.l3.catalog import L3_SPECS
 from smartoffice.scenarios.building_tasks.l3.scenarios import L3_SCENARIO_CLASSES
 from smartoffice.scenarios.common.registry import get_scenario_class, list_scenarios

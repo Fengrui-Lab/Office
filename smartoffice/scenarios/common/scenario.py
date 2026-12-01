@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import MISSING, dataclass, field, fields
 from typing import Any, Type, TypeVar, cast
 
-from smartoffice.acps.apps.app import App
+from smartoffice.cps.apps.app import App
 from smartoffice.shared.workflow import Workflow
 
 T = TypeVar("T", bound=App)

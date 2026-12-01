@@ -1,7 +1,7 @@
 import pytest
 
-from smartoffice.acps.apps.building_world import BuildingEventType
-from smartoffice.shared.engine import Engine
+from smartoffice.cps.apps.building_world import BuildingEventType
+from smartoffice.events.engine import Engine
 from smartoffice.scenarios.building_tasks.k1315.scenario_conference_standard import (
     ScenarioBuildingKechuangK1315ConferenceStandard,
 )

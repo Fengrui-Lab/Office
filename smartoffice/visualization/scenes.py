@@ -7,10 +7,10 @@ import os
 import tempfile
 from pathlib import Path
 
-from smartoffice.acps.apps.building_world.room_loader import load_room_configuration
+from smartoffice.cps.apps.building_world.room_loader import load_room_configuration
 from smartoffice.visualization.models import HvacParameters, LightingParameters, Scene
 
-ROOM_DIR = Path(__file__).resolve().parents[1] / "acps" / "configs" / "rooms"
+ROOM_DIR = Path(__file__).resolve().parents[1] / "cps" / "configs" / "rooms"
 ROOMS = {
     "k1315": ("K1315 · 会议室", 10.0, 5.0),
     "k1316": ("K1316 · 研讨室", 6.0, 5.0),

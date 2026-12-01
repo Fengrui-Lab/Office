@@ -11,7 +11,7 @@ from datetime import datetime
 from pathlib import Path
 from unittest.mock import patch
 
-from smartoffice.shared.engine import Engine
+from smartoffice.events.engine import Engine
 from smartoffice.scenarios.building_tasks.l1.manifest import (
     WRITE_TOOLS,
     ManifestError,

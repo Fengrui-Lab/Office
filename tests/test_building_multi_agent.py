@@ -9,19 +9,19 @@ from types import SimpleNamespace
 import pytest
 
 from smartoffice.agents.common.toolset_builder import build_toolset
-from smartoffice.acps.apps.building_world import (
+from smartoffice.cps.apps.building_world import (
     BuildingOperationsApp,
     DeviceRegistryApp,
     HvacApp,
     VentilationApp,
 )
-from smartoffice.acps.apps.building_world.room_loader import load_room_configuration
-from smartoffice.acps.apps.building_world.runtime import (
+from smartoffice.cps.apps.building_world.room_loader import load_room_configuration
+from smartoffice.cps.apps.building_world.runtime import (
     BuildingWorldRuntime,
     constant_outdoor_provider,
 )
-from smartoffice.acps.apps.building_world.types import BuildingEventType, MeetingStatus
-from smartoffice.agents.execution_modes.multi_agent import (
+from smartoffice.cps.apps.building_world.types import BuildingEventType, MeetingStatus
+from smartoffice.agents.execution_modes.multi_agent.native import (
     DEFAULT_ROOM_TOOL_NAMES,
     RoomAgentManagerApp,
     RoomAgentRegistry,
@@ -31,13 +31,13 @@ from smartoffice.agents.execution_modes.multi_agent import (
     RoomScopeViolation,
     build_building_multi_agent_system,
 )
-from smartoffice.environment.events.trigger_policy import TriggerDecision
-from smartoffice.shared.engine import Engine
-from smartoffice.acps.physics.building import OutdoorConditions
+from smartoffice.events.trigger_policy import TriggerDecision
+from smartoffice.events.engine import Engine
+from smartoffice.cps.physics.building import OutdoorConditions
 from smartoffice.scenarios.building_tasks.l3.scenarios import L3_SCENARIO_CLASSES
 from smartoffice.shared.tool_utils import _json_schema
 
-CONFIG_DIR = Path(__file__).parents[1] / "smartoffice" / "acps" / "configs" / "rooms"
+CONFIG_DIR = Path(__file__).parents[1] / "smartoffice" / "cps" / "configs" / "rooms"
 START_AT = datetime(2026, 9, 10, 5, 0, tzinfo=UTC)
 
 

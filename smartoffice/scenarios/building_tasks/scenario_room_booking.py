@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-from smartoffice.acps.apps.agent_user_interface import AgentUserInterface
-from smartoffice.acps.apps.building_world import (
+from smartoffice.cps.apps.agent_user_interface import AgentUserInterface
+from smartoffice.cps.apps.building_world import (
     BuildingWorldApp,
     OccupancyApp,
     RoomApp,
     ScheduleApp,
 )
-from smartoffice.acps.apps.building_world.datetime_utils import parse_datetime
-from smartoffice.acps.apps.building_world.types import (
+from smartoffice.cps.apps.building_world.datetime_utils import parse_datetime
+from smartoffice.cps.apps.building_world.types import (
     BuildingEventType,
     MeetingStatus,
     ScheduleEntry,

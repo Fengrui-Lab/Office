@@ -6,8 +6,8 @@ import copy
 from datetime import datetime, timedelta
 from typing import Any
 
-from smartoffice.acps.apps.agent_user_interface import AgentUserInterface
-from smartoffice.acps.apps.building_world import (
+from smartoffice.cps.apps.agent_user_interface import AgentUserInterface
+from smartoffice.cps.apps.building_world import (
     AirDeviceApp,
     BuildingOperationsApp,
     BuildingEventType,
@@ -27,7 +27,7 @@ from smartoffice.acps.apps.building_world import (
     ScheduleEntry,
     VentilationApp,
 )
-from smartoffice.acps.apps.system import SystemApp
+from smartoffice.cps.apps.system import SystemApp
 from smartoffice.scenarios.building_tasks.base import (
     KechuangBuildingScenario,
     collect_event_graph,

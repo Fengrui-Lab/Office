@@ -19,7 +19,7 @@ from smartoffice.agents.common.agent_config import (
     get_system_prompt_for_run,
 )
 from smartoffice.agents.common.app_agent import apply_a2a_to_apps, collect_a2a_traces
-from smartoffice.shared.engine import Engine
+from smartoffice.events.engine import Engine
 from smartoffice.shared.artifacts import (
     build_run_report,
     metric_totals,
@@ -441,7 +441,7 @@ def main() -> None:
         if args.fair_building_eval and getattr(scenario, "building_runtime", None) is None:
             parser.error("--fair-building-eval requires a Building scenario")
         if args.fair_building_eval:
-            from smartoffice.acps.apps.building_world.operations_app import BuildingOperationsApp
+            from smartoffice.cps.apps.building_world.operations_app import BuildingOperationsApp
 
             scenario.get_typed_app(BuildingOperationsApp).enable_fair_wait_policy()
         a2a_metadata = {"enabled": False}
@@ -486,7 +486,7 @@ def main() -> None:
             }
         multi_agent_system = None
         if args.building_agent_mode == "multi":
-            from smartoffice.agents.execution_modes.multi_agent import (
+            from smartoffice.agents.execution_modes.multi_agent.native import (
                 SUPERVISOR_COORDINATION_PROMPT,
                 build_building_multi_agent_system,
                 select_supervisor_toolsets,
@@ -535,7 +535,7 @@ def main() -> None:
                 ),
             )
             if args.fair_building_eval:
-                from smartoffice.acps.apps.building_world.operations_app import (
+                from smartoffice.cps.apps.building_world.operations_app import (
                     BuildingOperationsApp,
                 )
                 from smartoffice.agents.execution_modes.single_agent.fair_eval import (

@@ -117,7 +117,7 @@ This lets meeting scenarios test whether the agent coordinates materials before 
 The indoor physical stack currently lives under:
 
 ```text
-smartoffice/environment/physics/building/
+smartoffice/cps/physics/building/
 ```
 
 Important files include:
@@ -157,7 +157,7 @@ Known simplification: true asynchronous interruption is not fully implemented. T
 The sensor simulator was intentionally placed under:
 
 ```text
-smartoffice/environment/simulators/building/
+smartoffice/cps/simulators/building/
 ```
 
 This location was chosen because the simulator is an external data-source emulator rather than core building physics. The physics core should remain protocol-agnostic.
@@ -472,7 +472,7 @@ conda run -n are env PYTHONPATH=. python scripts/building_l3_live_runner.py \
 MQTT simulator smoke run:
 
 ```bash
-python -m smartoffice.environment.simulators.building --broker localhost --accelerated --steps 10
+python -m smartoffice.cps.simulators.building --broker localhost --accelerated --steps 10
 ```
 
 ## 14. Documentation And Artifacts
@@ -481,7 +481,7 @@ Important documentation:
 
 | File | Purpose |
 |---|---|
-| `smartoffice/environment/apps/building_world/README.md` | BuildingWorld app/tool architecture |
+| `smartoffice/cps/apps/building_world/README.md` | BuildingWorld app/tool architecture |
 | `smartoffice/scenarios/building_kechuang/README.md` | Kechuang scenario entry point |
 | `smartoffice/scenarios/building_kechuang/scenarios_scripts.md` | scenario description template and drafting ideas |
 | `smartoffice/scenarios/building_kechuang/l3_scenario_expansion_execution_plan.md` | L3 expansion plan and guiding philosophy |
@@ -489,18 +489,18 @@ Important documentation:
 | `smartoffice/scenarios/building_kechuang/l3_live_model_audit_20260825.md` | live model audit record |
 | `smartoffice/scenarios/building_kechuang/experiment_status.md` | experiment status and run summaries |
 | `smartoffice/scenarios/building_kechuang/live_model_experiment_guide.md` | live test guide |
-| `smartoffice/environment/configs/rooms/k1324_sensor_selection.md` | sensor selection notes |
-| `smartoffice/environment/simulators/building/README.md` | MQTT simulator notes |
+| `smartoffice/cps/configs/rooms/k1324_sensor_selection.md` | sensor selection notes |
+| `smartoffice/cps/simulators/building/README.md` | MQTT simulator notes |
 | `workflow_exports/building_kechuang_l3_review/README.md` | exported workflow review index |
 
 Important code areas:
 
 | Path | Purpose |
 |---|---|
-| `smartoffice/environment/apps/building_world/` | building app and callable tools |
-| `smartoffice/environment/physics/building/` | physics, equipment effects, observations, sensor hub |
-| `smartoffice/environment/adapters/building/` | real sensor adapter interfaces |
-| `smartoffice/environment/simulators/building/` | MQTT sensor simulator |
+| `smartoffice/cps/apps/building_world/` | building app and callable tools |
+| `smartoffice/cps/physics/building/` | physics, equipment effects, observations, sensor hub |
+| `smartoffice/cps/adapters/building/` | real sensor adapter interfaces |
+| `smartoffice/cps/simulators/building/` | MQTT sensor simulator |
 | `smartoffice/scenarios/building_kechuang/` | room scenarios and L3 suite |
 | `scripts/building_l3_live_runner.py` | live model runner |
 | `tests/test_building_*.py` | building regression tests |

@@ -15,12 +15,12 @@ import smartoffice
 from smartoffice.agents.common.agent import AgentRunLimitExceeded
 from smartoffice.agents.common.base_agent import CST
 from smartoffice.agents.llm.base_llm import BaseLLM
-from smartoffice.acps.apps.agent_user_interface import AgentUserInterface
-from smartoffice.acps.apps.system import SystemApp
+from smartoffice.cps.apps.agent_user_interface import AgentUserInterface
+from smartoffice.cps.apps.system import SystemApp
 from smartoffice.agents.execution_modes.single_agent.agent_builder import AppAgentBuilder, build_controller_agent
 from smartoffice.agents.common.agent_config import AppAgentConfigBuilder
 from smartoffice.agents.common.app_agent import AppAgent, apply_a2a_to_apps, collect_a2a_traces
-from smartoffice.shared.engine import Engine
+from smartoffice.events.engine import Engine
 from smartoffice.scenarios.common.registry import get_scenario_class
 from smartoffice.scenarios.common.scenario import Scenario
 from smartoffice.shared.workflow import Workflow, WorkflowStep

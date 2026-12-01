@@ -2,17 +2,17 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from smartoffice.environment.adapters.building import (
+from smartoffice.cps.adapters.building import (
     MqttSensorAdapter,
     SensorPointMapping,
     SimulatedSensorAdapter,
 )
-from smartoffice.acps.apps.building_world import (
+from smartoffice.cps.apps.building_world import (
     BuildingSensorApp,
     SensorHub,
     SensorShadowEvaluator,
 )
-from smartoffice.acps.physics.building import (
+from smartoffice.cps.physics.building import (
     BuildingObservationModel,
     BuildingPhysicsOrchestrator,
     IndoorEnvironmentEngine,

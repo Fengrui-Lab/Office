@@ -1,6 +1,6 @@
 from smartoffice.agents.common.toolset_builder import build_toolset
-from smartoffice.acps.apps.agent_user_interface import AgentUserInterface
-from smartoffice.acps.apps.building_world import (
+from smartoffice.cps.apps.agent_user_interface import AgentUserInterface
+from smartoffice.cps.apps.building_world import (
     BuildingWorldApp,
     MeetingEquipmentApp,
     OccupancyApp,
@@ -8,14 +8,14 @@ from smartoffice.acps.apps.building_world import (
     RoomApp,
     ScheduleApp,
 )
-from smartoffice.acps.apps.building_world.types import (
+from smartoffice.cps.apps.building_world.types import (
     BuildingEventType,
     PersonRole,
     PersonState,
     ReservationStatus,
     RoomSpec,
 )
-from smartoffice.shared.engine import Engine
+from smartoffice.events.engine import Engine
 from smartoffice.scenarios.building_tasks.scenario_room_booking import (
     END_AT,
     START_AT,
