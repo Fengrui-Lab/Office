@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from typing import Any, TypeVar
 
 from smartoffice.cps.apps.app import App
@@ -14,13 +14,26 @@ from smartoffice.cps.apps.building_world.printing_app import PrintingApp
 from smartoffice.cps.apps.building_world.sensor_app import BuildingSensorApp
 from smartoffice.cps.apps.system import SystemApp
 from smartoffice.shared.artifacts import json_default
-from smartoffice.shared.workflow import Workflow
+from smartoffice.shared.workflow import Workflow, WorkflowStep
 
 _App = TypeVar("_App", bound=App)
 
 
 def _find_app(apps: Iterable[App], app_type: type[_App]) -> _App | None:
     return next((app for app in apps if isinstance(app, app_type)), None)
+
+
+def _tool_outcome(step: WorkflowStep) -> str:
+    """Describe the recorded result without inferring task completion."""
+    if step.op_type == "TOOL_ERROR":
+        return "exception"
+    if isinstance(step.content, Mapping):
+        status = step.content.get("status")
+        if isinstance(status, str) and status:
+            return status
+        if step.content.get("error") or step.content.get("ok") is False:
+            return "error"
+    return "returned"
 
 
 def build_snapshot(
@@ -30,12 +43,12 @@ def build_snapshot(
     task_text: str | None = None,
     recent_limit: int = 8,
 ) -> dict[str, Any]:
-    """Read live public observations and the latest completed workflow steps.
+    """Read live public observations and the latest tool and notification records.
 
     The apps use the clock registered by the Engine. Snapshot reads stay out of
     the workflow, so only actual agent tool calls count as completion evidence.
     """
-    #确定任务
+    # 确定任务
     if recent_limit < 0:
         raise ValueError("recent_limit must be nonnegative")
 
@@ -45,7 +58,7 @@ def build_snapshot(
         task_text = next(
             (str(step.content) for step in steps if step.op_type == "USER"), ""
         )
-    #读取状态
+    # 读取状态
     world = _find_app(apps, BuildingWorldApp)
     system = _find_app(apps, SystemApp)
     sensors = _find_app(apps, BuildingSensorApp)
@@ -80,15 +93,20 @@ def build_snapshot(
         "recent_tool_calls": [],
         "recent_notifications": [],
     }
+    #最近的工具调用和通知
     if recent_limit:
         tool_steps = [
-            step for step in steps if step.op_type == "TOOL" and step.tool_name
+            step
+            for step in steps
+            if step.op_type in {"TOOL", "TOOL_ERROR"} and step.tool_name
         ]
         notification_steps = [step for step in steps if step.op_type == "CONTROLLER"]
         snapshot["recent_tool_calls"] = [
             {
+                "workflow_step_id": step.name,
                 "tool_name": step.tool_name,
                 "arguments": step.tool_args or {},
+                "outcome": _tool_outcome(step),
                 "result": step.content,
                 "time": step.time,
             }

@@ -1,32 +1,35 @@
+# cspell:words deepseek typesafe
+
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import time
 from pathlib import Path
 from typing import Any
 
 from smartoffice.agents.common.agent import AgentRunLimitExceeded
-from smartoffice.agents.llm.base_llm import BaseLLM
-from smartoffice.agents.execution_modes.single_agent.agent_builder import (
-    AgentBuilder,
-    AppAgentBuilder,
-    build_controller_agent,
-)
 from smartoffice.agents.common.agent_config import (
     AppAgentConfigBuilder,
     get_system_prompt_for_run,
 )
 from smartoffice.agents.common.app_agent import apply_a2a_to_apps, collect_a2a_traces
+from smartoffice.agents.execution_modes.single_agent.agent_builder import (
+    AgentBuilder,
+    AppAgentBuilder,
+    build_controller_agent,
+)
+from smartoffice.agents.llm.base_llm import BaseLLM
 from smartoffice.events.engine import Engine
+from smartoffice.scenarios.common.registry import get_scenario_class, list_scenarios
 from smartoffice.shared.artifacts import (
     build_run_report,
     metric_totals,
     write_json,
     write_jsonl,
 )
-from smartoffice.scenarios.common.registry import get_scenario_class, list_scenarios
 from smartoffice.shared.workflow import Workflow
 
 _LEGACY_ARTIFACT_SUFFIXES = (
@@ -124,7 +127,7 @@ def main() -> None:
     parser.add_argument("-s", "--scenario", help="Scenario id")
     parser.add_argument("-o", "--oracle", action="store_true", help="Run oracle only")
     parser.add_argument(
-        "--agent", action="store_true", help="Run a real function-calling agent"
+        "--agent", action="store_true", help="Run a scenario with an agent"
     )
     parser.add_argument(
         "--controller",
@@ -134,19 +137,50 @@ def main() -> None:
     )
     parser.add_argument(
         "--building-agent-mode",
-        choices=("single", "multi"),
+        choices=("single", "multi", "jev"),
         default="single",
         help=(
-            "Building execution mode: keep the legacy single controller Agent "
-            "or use one supervisor plus room-scoped Agents"
+            "Building execution mode: single controller, supervisor with room "
+            "agents, or Jev"
         ),
+    )
+    jev_options = parser.add_argument_group("Jev mode options")
+    jev_options.add_argument(
+        "--jev-mode",
+        choices=("pure", "hybrid"),
+        default="pure",
+        help="Use Jev alone or enable a fallback LLM (default: pure)",
+    )
+    jev_options.add_argument(
+        "--jev-hybrid-mode",
+        choices=("full", "reflex"),
+        default="full",
+        help="Hybrid fallback strategy (default: full)",
+    )
+    jev_options.add_argument(
+        "--jev-provider",
+        choices=("typesafe", "deepseek"),
+        default="typesafe",
+        help="Main decision API for JevAgent (default: typesafe)",
+    )
+    jev_options.add_argument(
+        "--jev-model", help="Decision model (default: jev-latest or deepseek-flash)"
+    )
+    jev_options.add_argument(
+        "--jev-endpoint", help="Base URL for the selected decision API"
+    )
+    jev_options.add_argument(
+        "--jev-fallback-confidence",
+        type=float,
+        default=0.6,
+        help="Hybrid fallback confidence threshold (default: 0.6)",
     )
     parser.add_argument(
         "--fair-building-eval",
         action="store_true",
         help=(
             "Use an explicit simulation clock and the same room-device "
-            "preflight in single and multi Building agent runs"
+            "preflight in Building agent runs"
         ),
     )
     parser.add_argument(
@@ -186,10 +220,10 @@ def main() -> None:
         help="Maximum automatic pending-event dispatch rounds per supervisor run",
     )
     parser.add_argument(
-        "--provider", default="deepseek", help="LLM provider for --agent"
+        "--provider", default="deepseek", help="Chat LLM provider (fallback in Hybrid Jev)"
     )
     parser.add_argument(
-        "--model", default="deepseek-chat", help="LLM model for --agent"
+        "--model", default="deepseek-chat", help="Chat LLM model (fallback in Hybrid Jev)"
     )
     parser.add_argument(
         "--temperature", type=float, default=0.1, help="LLM temperature for --agent"
@@ -205,13 +239,13 @@ def main() -> None:
     parser.add_argument(
         "--endpoint",
         default=None,
-        help="OpenAI-compatible base URL for --agent provider",
+        help="OpenAI-compatible base URL for the chat LLM provider",
     )
     parser.add_argument(
         "--parallel-tool-calls",
         type=_str_to_bool,
         default=True,
-        help="Allow the model to return multiple tool calls in one LLM turn",
+        help="Allow multiple tool calls in one LLM turn in single and multi mode",
     )
     parser.add_argument(
         "--max-tool-calls", type=int, default=300, help="Maximum tool calls for --agent"
@@ -330,6 +364,10 @@ def main() -> None:
         parser.error("--max-auto-dispatch-rounds must be a positive integer")
     if args.building_agent_mode == "multi" and args.a2a:
         parser.error("--a2a cannot be combined with --building-agent-mode=multi")
+    jev_run = args.building_agent_mode == "jev"
+    jev_uses_deepseek = jev_run and args.jev_provider == "deepseek"
+    if jev_run and not 0 <= args.jev_fallback_confidence <= 1:
+        parser.error("--jev-fallback-confidence must be between 0 and 1")
     if not args.scenario:
         parser.error("--scenario is required unless --list is used")
     scenario_class = get_scenario_class(args.scenario)
@@ -422,6 +460,11 @@ def main() -> None:
     # 这是构建和运行一个真实的代理的主要逻辑分支。它使用场景类来设置环境，并使用指定的控制器和LLM来运行代理。
     scenario = scenario_class(**scenario_kwargs)
     if args.agent:
+        jev_api_key = None
+        if jev_uses_deepseek:
+            jev_api_key = os.getenv("DEEPSEEK_API_KEY", "").strip()
+            if not jev_api_key:
+                parser.error("Set DEEPSEEK_API_KEY to use --jev-provider deepseek")
         run_wall_start = time.perf_counter()
         output_dir.mkdir(parents=True, exist_ok=True)
         _cleanup_legacy_artifacts(output_dir, args.scenario)
@@ -433,15 +476,18 @@ def main() -> None:
             "model": args.model,
             "temperature": args.temperature,
             "max_output_tokens": args.max_output_tokens,
-            "parallel_tool_calls": args.parallel_tool_calls,
+            "parallel_tool_calls": args.parallel_tool_calls and not jev_run,
             **({"base_url": args.endpoint} if args.endpoint else {}),
         }
-        llm = BaseLLM.llm_builder(llm_config)
+        use_chat_llm = not jev_run or args.jev_mode == "hybrid"
+        llm = BaseLLM.llm_builder(llm_config) if use_chat_llm else None
         scenario.setup(**init_kwargs)
         if args.fair_building_eval and getattr(scenario, "building_runtime", None) is None:
             parser.error("--fair-building-eval requires a Building scenario")
         if args.fair_building_eval:
-            from smartoffice.cps.apps.building_world.operations_app import BuildingOperationsApp
+            from smartoffice.cps.apps.building_world.operations_app import (
+                BuildingOperationsApp,
+            )
 
             scenario.get_typed_app(BuildingOperationsApp).enable_fair_wait_policy()
         a2a_metadata = {"enabled": False}
@@ -485,6 +531,7 @@ def main() -> None:
                 "endpoint": app_endpoint,
             }
         multi_agent_system = None
+        jev_client = None
         if args.building_agent_mode == "multi":
             from smartoffice.agents.execution_modes.multi_agent.native import (
                 SUPERVISOR_COORDINATION_PROMPT,
@@ -525,6 +572,43 @@ def main() -> None:
                 ),
             )
             agent = multi_agent_system.supervisor
+        elif jev_run:
+            from smartoffice.agents.execution_modes.jev.jev_agent import JevAgent
+
+            if jev_uses_deepseek:
+                from smartoffice.agents.llm.deepseek_client import DeepSeekClient
+
+                jev_client = DeepSeekClient(
+                    model=args.jev_model or "deepseek-flash",
+                    temperature=0.0,
+                    api_key=jev_api_key,
+                    base_url=args.jev_endpoint,
+                    max_output_tokens=args.max_output_tokens,
+                )
+            else:
+                from smartoffice.agents.llm.typesafe_client import TypeSafeJevClient
+
+                jev_client = TypeSafeJevClient(
+                    model=args.jev_model or "jev-latest", base_url=args.jev_endpoint
+                )
+            jev_hidden_tool_names = ()
+            if not args.fair_building_eval:
+                # These plan tools are part of the fair A/B surface but always
+                # reject when the fair policy is off. Do not offer them to Jev.
+                jev_hidden_tool_names = (
+                    "BuildingOperationsApp__apply_device_plan",
+                    "BuildingOperationsApp__apply_room_plans",
+                )
+            agent = JevAgent(
+                "jev",
+                jev_client,
+                toolsets=scenario.apps,
+                system_message=get_system_prompt_for_run("jev", args.scenario),
+                fallback_llm=llm,
+                hybrid_mode=args.jev_hybrid_mode,
+                fallback_confidence=args.jev_fallback_confidence,
+                hidden_tool_names=jev_hidden_tool_names,
+            )
         else:
             agent = build_controller_agent(
                 args.controller,
@@ -534,16 +618,13 @@ def main() -> None:
                     args.controller, args.scenario
                 ),
             )
-            if args.fair_building_eval:
-                from smartoffice.cps.apps.building_world.operations_app import (
-                    BuildingOperationsApp,
-                )
-                from smartoffice.agents.execution_modes.single_agent.fair_eval import (
-                    install_single_agent_room_preflight,
-                )
+        if args.fair_building_eval and multi_agent_system is None:
+            from smartoffice.agents.execution_modes.single_agent.fair_eval import (
+                install_single_agent_room_preflight,
+            )
 
-                operations = scenario.get_typed_app(BuildingOperationsApp)
-                install_single_agent_room_preflight(agent, operations)
+            operations = scenario.get_typed_app(BuildingOperationsApp)
+            install_single_agent_room_preflight(agent, operations)
         agent.max_prompt_chars = args.max_prompt_chars
         agent.max_repeated_identical_calls = args.max_repeated_identical_calls
         if args.fair_building_eval:
@@ -584,6 +665,9 @@ def main() -> None:
                     "message": str(exc),
                 }
             workflow = agent.workflow
+        finally:
+            if jev_client is not None:
+                jev_client.close()
         wall_time_seconds = round(time.perf_counter() - run_wall_start, 6)
         runtime_metrics = list(agent.messages.runtime_metrics)
         room_metric_totals = (
@@ -592,6 +676,11 @@ def main() -> None:
             else None
         )
         controller_telemetry = dict(getattr(agent, "telemetry", {}) or {})
+        if jev_run and use_chat_llm:
+            controller_telemetry.update(
+                fallback_provider=args.provider,
+                fallback_model=args.model,
+            )
         if multi_agent_system is not None:
             controller_telemetry = {
                 **controller_telemetry,
@@ -664,18 +753,24 @@ def main() -> None:
         artifacts["run_report"] = str(report_path)
         run_report = build_run_report(
             scenario_id=args.scenario,
-            controller_id=args.controller,
-            provider=args.provider,
-            model=args.model,
-            temperature=args.temperature,
+            controller_id="jev" if jev_run else args.controller,
+            provider=jev_client.provider if jev_client is not None else args.provider,
+            model=jev_client.model if jev_client is not None else args.model,
+            temperature=(
+                jev_client.temperature if jev_client is not None else args.temperature
+            ),
             system_prompt_mode="building",
             run_type="agent",
             stopped_reason=stopped_reason,
             wall_time_seconds=wall_time_seconds,
             max_tool_calls=args.max_tool_calls,
             timeout_seconds=args.timeout_seconds,
-            parallel_tool_calls=args.parallel_tool_calls,
-            max_output_tokens=args.max_output_tokens,
+            parallel_tool_calls=llm_config["parallel_tool_calls"],
+            max_output_tokens=(
+                args.max_output_tokens
+                if use_chat_llm or jev_uses_deepseek
+                else None
+            ),
             workflow_steps=len(workflow),
             tool_call_count=(
                 agent.tool_call_count

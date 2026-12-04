@@ -734,6 +734,27 @@ def test_agent_llm_retry_defaults_wait_for_rate_limits(
     assert agent._llm_retry_sleep_for_error(RuntimeError("connection reset")) == 0
 
 
+def test_transient_network_errors_retry_with_backoff(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("FAIRY_AGENT_LLM_CALL_RETRIES", raising=False)
+    monkeypatch.delenv("FAIRY_AGENT_LLM_RETRY_SLEEP_S", raising=False)
+    monkeypatch.delenv("FAIRY_AGENT_RATE_LIMIT_SLEEP_S", raising=False)
+
+    class ReadTimeout(Exception):
+        pass
+
+    agent = build_controller_agent(
+        "building_baseline_react",
+        llm=_ScriptedLLM([_Message(content="done", tool_calls=None)]),
+        toolsets=[],
+    )
+
+    assert agent._llm_retry_sleep_for_error(ReadTimeout("read timed out"), 1) == 1
+    assert agent._llm_retry_sleep_for_error(ReadTimeout("read timed out"), 4) == 8
+    assert agent._llm_retry_sleep_for_error(RuntimeError("connection reset")) == 0
+
+
 def test_agent_runtime_events_capture_tool_call_errors() -> None:
     scenario = _ToolScenario()
     scenario.setup()

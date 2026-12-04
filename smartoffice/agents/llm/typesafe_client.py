@@ -9,7 +9,7 @@ import os
 from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
-from .base_llm import BaseLLM
+from .base_llm import BaseLLM, InvalidDecisionResponse
 
 if TYPE_CHECKING:
     from typesafe_sdk import Content, Question, SystemOneResponse
@@ -77,7 +77,14 @@ class TypeSafeJevClient(BaseLLM):
     def system_one(
         self, state: Content, questions: Mapping[str, Question]
     ) -> SystemOneResponse:
-        return self.api_client.system_one(state=state, questions=questions)
+        from typesafe_sdk import TypeSafeAPIResponseValidationError
+
+        try:
+            return self.api_client.system_one(state=state, questions=questions)
+        except TypeSafeAPIResponseValidationError:
+            raise InvalidDecisionResponse(
+                "TypeSafe returned an invalid System One response"
+            ) from None
 
     def close(self) -> None:
         self.api_client.close()

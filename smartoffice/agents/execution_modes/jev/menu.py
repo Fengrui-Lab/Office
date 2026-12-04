@@ -56,6 +56,20 @@ _PYTHON_TYPES_BY_JSON_TYPE = {
     "null": (type(None),),
 }
 
+# 无观测候选时使用的兜底值；温度默认值与建筑控制代码的惯例一致。
+_DEFAULT_HVAC_TARGET_C = 24.0
+_PREPARE_TASK_LABEL = "prepare meeting devices"
+_FREE_TEXT_DEFAULTS = {"input_source": "hdmi", "scene": "general"}
+_ON_MODE_BY_DEVICE_TYPE = {
+    "ventilation": "outdoor_air",
+    "humidifier": "on",
+    "air_purifier": "on",
+    "projector": "ready",
+    "audio": "ready",
+    "printer": "ready",
+}
+_FAILED_OUTCOMES = {"exception", "error", "failed", "rejected", "blocked", "not_found"}
+
 
 class EmptyMenuError(ValueError):
     """The tool or argument has no finite candidate to offer Jev."""
@@ -128,6 +142,182 @@ def build_tool_question(
     )
 
 
+def closeout_device_ids_by_tool(
+    tool_options: Mapping[str, ToolOption], snapshot: Mapping[str, Any]
+) -> dict[str, list[str]] | None:
+    """Find available power controls when powered devices are the last blocker."""
+    status = snapshot.get("operational_status") or {}
+    blockers = status.get("blockers", ())
+    if len(blockers) != 1 or blockers[0]["code"] != "devices_still_on":
+        return None
+
+    active_ids = set(blockers[0]["device_ids"])
+    devices_by_type: dict[str, list[str]] = {}
+    for device in snapshot.get("building_overview", {}).get("devices", ()):
+        if device["device_id"] in active_ids and device["health"] == "online":
+            devices_by_type.setdefault(device["device_type"], []).append(
+                device["device_id"]
+            )
+
+    return {
+        name: devices_by_type[device_type]
+        for name, option in tool_options.items()
+        if (device_type := option.required_device_type) is not None
+        and device_type in devices_by_type
+        and {"device_id", "power_on"}
+        <= {arg.name for arg in option.argument_definitions}
+    }
+
+
+def _schema_default_candidates(schema: Mapping[str, Any], depth: int = 0) -> list[Any]:
+    """Synthesize one schema-valid value when observations offer none."""
+    if depth > 3:
+        return []
+    if "anyOf" in schema:
+        for branch in schema["anyOf"]:
+            values = _schema_default_candidates(branch, depth + 1)
+            if values:
+                return values[:1]
+        return []
+    if "const" in schema:
+        return [schema["const"]]
+    enum = schema.get("enum")
+    if isinstance(enum, list) and enum:
+        return [enum[0]]
+    schema_type = schema.get("type")
+    if schema_type == "boolean":
+        return [False]
+    if schema_type in {"integer", "number"}:
+        value: int | float = 0 if schema_type == "integer" else 0.0
+        minimum, maximum = schema.get("minimum"), schema.get("maximum")
+        if isinstance(minimum, (int, float)) and not isinstance(minimum, bool):
+            value = max(value, minimum)
+        if isinstance(maximum, (int, float)) and not isinstance(maximum, bool):
+            value = min(value, maximum)
+        return [math.ceil(value) if schema_type == "integer" else value]
+    if schema_type == "string":
+        # 自由文本没有可信默认值：宁可保持菜单为空，也不编造空 ID 或空标签。
+        return []
+    if schema_type == "array":
+        item_defaults = _schema_default_candidates(schema.get("items", {}), depth + 1)
+        return [item_defaults[:1]] if item_defaults else [[]]
+    if schema_type == "object":
+        properties = schema.get("properties", {})
+        value: dict[str, Any] = {}
+        for key in schema.get("required", ()):
+            defaults = _schema_default_candidates(properties.get(key, {}), depth + 1)
+            if not defaults:
+                return []
+            value[key] = defaults[0]
+        return [value]
+    return []
+
+
+def _default_device_goal(device: Mapping[str, Any]) -> dict[str, Any]:
+    """Build a feasible powered-on goal from a publicly observed device."""
+    goal: dict[str, Any] = {"device_id": device["device_id"], "power_on": True}
+    device_type = device.get("device_type")
+    if device_type == "hvac":
+        goal.update(
+            mode="cooling",
+            target_temperature_c=_DEFAULT_HVAC_TARGET_C,
+            level=2,
+        )
+    elif device_type in _ON_MODE_BY_DEVICE_TYPE:
+        goal.update(
+            mode=_ON_MODE_BY_DEVICE_TYPE[device_type],
+            level=1 if device_type in {"projector", "audio", "printer"} else 2,
+        )
+    elif device_type == "lighting":
+        goal["level"] = 2
+    return goal
+
+
+def _readiness_goal_defaults(snapshot: Mapping[str, Any]) -> dict[str, list[dict[str, Any]]]:
+    """Derive device goals from the latest readiness or commitment observations."""
+    devices_by_id = {
+        row["device_id"]: row
+        for row in snapshot.get("building_overview", {}).get("devices", ())
+        if isinstance(row, Mapping) and isinstance(row.get("device_id"), str)
+    }
+    by_room: dict[str, list[dict[str, Any]]] = {}
+    for call in snapshot.get("recent_tool_calls", ()):
+        result = call.get("result")
+        if not isinstance(result, Mapping):
+            continue
+        if call.get("outcome") in _FAILED_OUTCOMES:
+            continue
+        if result.get("ready") is not False and not result.get("missing_device_ids"):
+            continue
+        room_id = result.get("room_id")
+        if not isinstance(room_id, str):
+            continue
+        device_ids: list[str] = []
+        for row in result.get("checklist", ()):
+            if (
+                isinstance(row, Mapping)
+                and row.get("exists")
+                and not row.get("ready")
+                and isinstance(row.get("device_id"), str)
+            ):
+                device_ids.append(row["device_id"])
+        device_ids.extend(
+            item
+            for item in result.get("missing_device_ids", ())
+            if isinstance(item, str)
+        )
+        for device_id in device_ids:
+            device = devices_by_id.get(device_id)
+            if device is None:
+                continue
+            if any(
+                goal["device_id"] == device_id for goal in by_room.get(room_id, ())
+            ):
+                continue
+            by_room.setdefault(room_id, []).append(_default_device_goal(device))
+    return by_room
+
+
+def _default_arg_candidates(
+    tool_option: ToolOption,
+    argument: Any,
+    snapshot: Mapping[str, Any],
+    selected_arguments: Mapping[str, Any],
+) -> list[Any]:
+    """Provide a valid default for every argument menu that has no candidates."""
+    name = argument.name
+    if name == "expected_devices":
+        by_room = _readiness_goal_defaults(snapshot)
+        room_id = selected_arguments.get("room_id")
+        goals = (
+            by_room.get(room_id, [])
+            if isinstance(room_id, str)
+            else [goal for room_goals in by_room.values() for goal in room_goals]
+        )
+        if goals:
+            return [goals]
+        return _schema_default_candidates(argument.json_schema or {})
+    if name == "room_tasks":
+        by_room = _readiness_goal_defaults(snapshot)
+        tasks = [
+            {
+                "room_id": room_id,
+                "task": _PREPARE_TASK_LABEL,
+                "expected_devices": goals,
+            }
+            for room_id, goals in by_room.items()
+            if goals
+        ]
+        if tasks:
+            return [tasks]
+        return _schema_default_candidates(argument.json_schema or {})
+    if name == "target_temperature_c":
+        return [_DEFAULT_HVAC_TARGET_C]
+    if name in _FREE_TEXT_DEFAULTS:
+        return [_FREE_TEXT_DEFAULTS[name]]
+    return _schema_default_candidates(argument.json_schema or {})
+
+
 def build_arg_menu(
     tool_option: ToolOption,
     argument_name: str,
@@ -190,11 +380,28 @@ def build_arg_menu(
             ]
 
     unique_values_by_text: dict[str, Any] = {}
-    for value in candidate_values:
-        if _is_valid(value, schema) or (
-            value is None and argument.has_default and argument.default is None
-        ):
-            unique_values_by_text.setdefault(_format_option_value(value), value)
+
+    def add_values(values: Iterable[Any]) -> None:
+        for value in values:
+            if _is_valid(value, schema) or (
+                value is None and argument.has_default and argument.default is None
+            ):
+                unique_values_by_text.setdefault(_format_option_value(value), value)
+
+    closeout_ids = snapshot.get("closeout_device_ids_by_tool", {}).get(
+        tool_option.tool_name
+    )
+    closeout_values: dict[str, Iterable[Any]] = {}
+    if closeout_ids is not None:
+        closeout_values = {"device_id": closeout_ids, "power_on": (False,)}
+    add_values(closeout_values.get(argument_name, candidate_values))
+    if not unique_values_by_text and argument_name not in closeout_values:
+        # 只有完全无候选时才补兜底默认值，避免污染已有的合法选项。
+        add_values(
+            _default_arg_candidates(
+                tool_option, argument, snapshot, selected_arguments
+            )
+        )
     if not unique_values_by_text:
         raise EmptyMenuError(
             f"No available value for {tool_option.tool_name}.{argument_name}"
@@ -251,11 +458,17 @@ def _snapshot_args_candidates(
             and (selected_zone_id is None or device["zone_id"] == selected_zone_id)
         ]
     if argument_name == "job_id":
-        return [
-            call["result"]["job_id"]
-            for call in snapshot.get("recent_tool_calls", ())
-            if isinstance(call.get("result"), Mapping) and "job_id" in call["result"]
-        ]
+        job_ids = []
+        for call in snapshot.get("recent_tool_calls", ()):
+            result = call.get("result")
+            if not isinstance(result, Mapping):
+                continue
+            outcome = call.get("outcome", result.get("status"))
+            if outcome in ("exception", "error", "rejected", "blocked", "not_found"):
+                continue
+            if isinstance(job_id := result.get("job_id"), str) and job_id:
+                job_ids.append(job_id)
+        return job_ids
     device_id = selected_arguments.get("device_id")
     if device_id is None:
         return []

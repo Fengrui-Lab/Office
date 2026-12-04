@@ -59,6 +59,40 @@ def _is_non_retryable_llm_error(error: Exception) -> bool:
     )
 
 
+_TRANSIENT_NETWORK_ERROR_NAMES = frozenset(
+    {
+        "APITimeoutError",
+        "APIConnectionError",
+        "ReadTimeout",
+        "WriteTimeout",
+        "ConnectTimeout",
+        "PoolTimeout",
+        "RemoteProtocolError",
+        "ConnectError",
+        "ReadError",
+        "WriteError",
+        "CloseError",
+        "SSLError",
+        "TimeoutError",
+        "ConnectionError",
+        "ProtocolError",
+    }
+)
+
+
+def _is_transient_network_error(error: Exception) -> bool:
+    """Recognize transport failures that are safe to retry with backoff."""
+
+    error_type = type(error)
+    if error_type.__name__ in _TRANSIENT_NETWORK_ERROR_NAMES:
+        return True
+    module = error_type.__module__
+    return module.startswith(("httpx", "httpcore", "openai")) and any(
+        marker in error_type.__name__
+        for marker in ("Timeout", "Connection", "Protocol")
+    )
+
+
 class Agent(BaseAgent):
 
     terminal_tool_names = frozenset(
@@ -504,14 +538,30 @@ class Agent(BaseAgent):
                 if _is_non_retryable_llm_error(exc):
                     raise
                 if attempt >= self.max_llm_call_retries:
+                    self.record_event(
+                        "llm_call_failed",
+                        status="error",
+                        attempt=attempt,
+                        max_retries=self.max_llm_call_retries,
+                        error_type=type(exc).__name__,
+                        error_message=str(exc),
+                    )
                     raise
                 attempt += 1
-                sleep_seconds = self._llm_retry_sleep_for_error(exc)
+                sleep_seconds = self._llm_retry_sleep_for_error(exc, attempt)
+                retry_kind = (
+                    "rate_limit"
+                    if _is_rate_limit_error(exc)
+                    else "transient_network"
+                    if _is_transient_network_error(exc)
+                    else "other"
+                )
                 self.record_event(
                     "llm_call_retry",
                     status="retrying",
                     attempt=attempt,
                     max_retries=self.max_llm_call_retries,
+                    retry_kind=retry_kind,
                     sleep_seconds=sleep_seconds,
                     error_type=type(exc).__name__,
                     error_message=str(exc),
@@ -519,9 +569,12 @@ class Agent(BaseAgent):
                 if sleep_seconds > 0:
                     time.sleep(sleep_seconds)
 
-    def _llm_retry_sleep_for_error(self, exc: Exception) -> float:
+    def _llm_retry_sleep_for_error(self, exc: Exception, attempt: int = 1) -> float:
         if _is_rate_limit_error(exc):
             return max(0.0, self.rate_limit_retry_sleep_seconds)
+        if _is_transient_network_error(exc):
+            # Short exponential backoff for dropped connections and read timeouts.
+            return min(30.0, max(1.0, self.llm_retry_sleep_seconds) * (2 ** max(0, attempt - 1)))
         return max(0.0, self.llm_retry_sleep_seconds)
 
     def _try_finish(self) -> bool:

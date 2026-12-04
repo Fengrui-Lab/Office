@@ -3,6 +3,10 @@
 import os
 
 
+class InvalidDecisionResponse(ValueError):
+    """The decision provider returned an unusable answer."""
+
+
 def _coerce_bool(value, field_name: str) -> bool:
     if isinstance(value, bool):
         return value
