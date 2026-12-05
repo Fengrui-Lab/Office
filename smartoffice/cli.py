@@ -159,12 +159,12 @@ def main() -> None:
     )
     jev_options.add_argument(
         "--jev-provider",
-        choices=("typesafe", "deepseek"),
+        choices=("typesafe", "deepseek", "qwen"),
         default="typesafe",
         help="Main decision API for JevAgent (default: typesafe)",
     )
     jev_options.add_argument(
-        "--jev-model", help="Decision model (default: jev-latest or deepseek-flash)"
+        "--jev-model", help="Decision model (default: jev-latest, deepseek-flash or qwen4-max)"
     )
     jev_options.add_argument(
         "--jev-endpoint", help="Base URL for the selected decision API"
@@ -365,7 +365,7 @@ def main() -> None:
     if args.building_agent_mode == "multi" and args.a2a:
         parser.error("--a2a cannot be combined with --building-agent-mode=multi")
     jev_run = args.building_agent_mode == "jev"
-    jev_uses_deepseek = jev_run and args.jev_provider == "deepseek"
+    jev_uses_chat_decisions = jev_run and args.jev_provider in {"deepseek", "qwen"}
     if jev_run and not 0 <= args.jev_fallback_confidence <= 1:
         parser.error("--jev-fallback-confidence must be between 0 and 1")
     if not args.scenario:
@@ -461,10 +461,20 @@ def main() -> None:
     scenario = scenario_class(**scenario_kwargs)
     if args.agent:
         jev_api_key = None
-        if jev_uses_deepseek:
-            jev_api_key = os.getenv("DEEPSEEK_API_KEY", "").strip()
+        if jev_uses_chat_decisions:
+            key_names = (
+                ("QWEN_API_KEY", "DASHSCOPE_API_KEY")
+                if args.jev_provider == "qwen"
+                else ("DEEPSEEK_API_KEY",)
+            )
+            jev_api_key = next(
+                (key for name in key_names if (key := os.getenv(name, "").strip())),
+                None,
+            )
             if not jev_api_key:
-                parser.error("Set DEEPSEEK_API_KEY to use --jev-provider deepseek")
+                parser.error(
+                    f"Set {' or '.join(key_names)} to use --jev-provider {args.jev_provider}"
+                )
         run_wall_start = time.perf_counter()
         output_dir.mkdir(parents=True, exist_ok=True)
         _cleanup_legacy_artifacts(output_dir, args.scenario)
@@ -479,6 +489,13 @@ def main() -> None:
             "parallel_tool_calls": args.parallel_tool_calls and not jev_run,
             **({"base_url": args.endpoint} if args.endpoint else {}),
         }
+        if (
+            jev_run
+            and args.jev_mode == "hybrid"
+            and args.provider.lower() in {"qwen", "qwen-json"}
+            and args.model == "qwen4-max"
+        ):
+            llm_config["enable_thinking"] = False
         use_chat_llm = not jev_run or args.jev_mode == "hybrid"
         llm = BaseLLM.llm_builder(llm_config) if use_chat_llm else None
         scenario.setup(**init_kwargs)
@@ -574,12 +591,23 @@ def main() -> None:
             agent = multi_agent_system.supervisor
         elif jev_run:
             from smartoffice.agents.execution_modes.jev.jev_agent import JevAgent
+            from smartoffice.scenarios.building_tasks.l3.base import (
+                SpecDrivenBuildingL3Scenario,
+            )
 
-            if jev_uses_deepseek:
-                from smartoffice.agents.llm.deepseek_client import DeepSeekClient
+            if jev_uses_chat_decisions:
+                if args.jev_provider == "qwen":
+                    from smartoffice.agents.llm.qwen_client import QwenClient
 
-                jev_client = DeepSeekClient(
-                    model=args.jev_model or "deepseek-flash",
+                    decision_client = QwenClient
+                    default_jev_model = "qwen4-max"
+                else:
+                    from smartoffice.agents.llm.deepseek_client import DeepSeekClient
+
+                    decision_client = DeepSeekClient
+                    default_jev_model = "deepseek-flash"
+                jev_client = decision_client(
+                    model=args.jev_model or default_jev_model,
                     temperature=0.0,
                     api_key=jev_api_key,
                     base_url=args.jev_endpoint,
@@ -608,6 +636,13 @@ def main() -> None:
                 hybrid_mode=args.jev_hybrid_mode,
                 fallback_confidence=args.jev_fallback_confidence,
                 hidden_tool_names=jev_hidden_tool_names,
+                # The standard L3 briefing requires budget checks only when capped.
+                conditional_power_check_task=(
+                    scenario.scenario_input
+                    if isinstance(scenario, SpecDrivenBuildingL3Scenario)
+                    and not getattr(scenario, "additional_system_prompt", None)
+                    else None
+                ),
             )
         else:
             agent = build_controller_agent(
@@ -768,7 +803,7 @@ def main() -> None:
             parallel_tool_calls=llm_config["parallel_tool_calls"],
             max_output_tokens=(
                 args.max_output_tokens
-                if use_chat_llm or jev_uses_deepseek
+                if use_chat_llm or jev_uses_chat_decisions
                 else None
             ),
             workflow_steps=len(workflow),

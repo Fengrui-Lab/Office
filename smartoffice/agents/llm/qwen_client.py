@@ -4,7 +4,7 @@ import os
 
 from openai import OpenAI
 
-from smartoffice.agents.llm.base_llm import BaseLLM
+from smartoffice.agents.llm.json_decision_client import JsonDecisionClient
 
 QWEN_API_BASE = os.getenv(
     "QWEN_API_BASE",
@@ -12,12 +12,17 @@ QWEN_API_BASE = os.getenv(
 )
 
 
-class QwenClient(BaseLLM):
+class QwenClient(JsonDecisionClient):
     llm_class: str = "QwenClient"
+    decision_provider_label = "Qwen"
+    decision_extra_body = {"enable_thinking": False}
 
-    def __init__(self, model, temperature=0.1, api_key=None, **kwargs):
+    def __init__(
+        self, model, temperature=0.1, api_key=None, *, enable_thinking=None, **kwargs
+    ):
         super().__init__(model, temperature, **kwargs)
         self.provider = "qwen"
+        self.enable_thinking = enable_thinking
         # Match the VLLM-compatible client: permit offline construction for
         # configuration/tests, while a real endpoint still rejects EMPTY.
         self.api_key = (
@@ -34,6 +39,9 @@ class QwenClient(BaseLLM):
         )
 
     def chat_completion(self, messages, tools=None):
+        thinking_options = {}
+        if self.enable_thinking is not None:
+            thinking_options = {"extra_body": {"enable_thinking": self.enable_thinking}}
         return self.api_client.chat.completions.create(
             model=self.model,
             messages=messages,
@@ -41,6 +49,7 @@ class QwenClient(BaseLLM):
             temperature=self.temperature,
             **self.output_token_options(),
             **self.tool_call_options(tools),
+            **thinking_options,
         )
 
     def to_dict(self):

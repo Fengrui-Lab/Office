@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+import time
 from collections.abc import Iterable, Mapping
 from dataclasses import asdict, dataclass, field
 from types import SimpleNamespace
@@ -17,6 +18,7 @@ from smartoffice.shared.workflow import Workflow
 
 from .menu import (
     DONE_OPTION,
+    ArgMenu,
     ChoiceQuestion,
     EmptyMenuError,
     ToolOption,
@@ -29,7 +31,7 @@ from .menu import (
 from .snapshot import build_snapshot
 
 if TYPE_CHECKING:
-    from smartoffice.agents.llm.deepseek_client import DeepSeekClient
+    from smartoffice.agents.llm.json_decision_client import JsonDecisionClient
     from smartoffice.agents.llm.typesafe_client import TypeSafeJevClient
 
 _FAILED_OUTCOMES = {"exception", "error", "failed", "rejected", "blocked", "not_found"}
@@ -37,6 +39,13 @@ _HIDDEN_TOOLS = frozenset({"AgentUserInterface__send_message_to_agent"})
 _DONE_REFUSALS_BEFORE_FALLBACK = 2
 _TIME_UNIT_SECONDS = {"seconds": 1, "minutes": 60, "hours": 3600, "days": 86400}
 _DEFAULT_ADVANCE_MINUTES = 30
+_ARG_GROUPS = {
+    "HvacApp__set_hvac": (
+        ("device_id", "power_on"),
+        ("mode", "target_temperature_c", "fan_level"),
+    ),
+    "SystemApp__advance_time": ((*_TIME_UNIT_SECONDS, "stop_on_event"),),
+}
 
 
 def _normalize_time_arguments(tool_name: str, arguments: dict[str, Any]) -> dict[str, Any]:
@@ -72,7 +81,7 @@ class JevAgent(Agent):
     def __init__(
         self,
         name: str,
-        llm: TypeSafeJevClient | DeepSeekClient,
+        llm: TypeSafeJevClient | JsonDecisionClient,
         *,
         toolsets: list[App],
         system_message: str = "",
@@ -80,6 +89,7 @@ class JevAgent(Agent):
         hybrid_mode: Literal["full", "reflex"] = "full",
         fallback_confidence: float = 0.6,
         hidden_tool_names: Iterable[str] = (),
+        conditional_power_check_task: str | None = None,
     ) -> None:
         if hybrid_mode not in {"full", "reflex"}:
             raise ValueError("hybrid_mode must be 'full' or 'reflex'")
@@ -102,6 +112,7 @@ class JevAgent(Agent):
         self.fallback_llm = fallback_llm
         self.hybrid_mode = hybrid_mode
         self.fallback_confidence = fallback_confidence
+        self._conditional_power_check_task = conditional_power_check_task
         self.max_completion_guard_rejections = _DONE_REFUSALS_BEFORE_FALLBACK + 1
         self._task_text: str | None = None
         self._first_run_step = 0
@@ -158,6 +169,13 @@ class JevAgent(Agent):
             if name in (self.tools_map or {})
             and (allow_done or name not in self.terminal_tool_names)
         }
+        if (
+            self._conditional_power_check_task is not None
+            and self._task_text == self._conditional_power_check_task
+            and "power_limit_w" in snapshot
+            and snapshot["power_limit_w"] is None
+        ):
+            candidate_tools.pop("BuildingOperationsApp__get_power_budget_status", None)
         closeout_devices = closeout_device_ids_by_tool(candidate_tools, snapshot)
         if closeout_devices is not None:
             if not closeout_devices:
@@ -184,7 +202,9 @@ class JevAgent(Agent):
                 )
             if menu_note:
                 question["instructions"] += menu_note
-            tool_name, tool_confidence = self._ask(snapshot, "next_tool", question)
+            tool_name, tool_confidence = self._ask(
+                snapshot, {"next_tool": question}
+            )["next_tool"]
             if tool_name == DONE_OPTION:
                 fallback = None
                 if self.completion_guard_rejections >= _DONE_REFUSALS_BEFORE_FALLBACK:
@@ -266,70 +286,102 @@ class JevAgent(Agent):
     ) -> tuple[dict[str, Any], list[float]]:
         arguments: dict[str, Any] = {}
         confidences = []
-        for arg in tool_option.argument_definitions:
-            candidates = ()
-            if (
-                tool_option.tool_name in self.terminal_tool_names
-                and arg.name == "content"
-            ):
-                candidates = (self._report(snapshot),)
-            menu = build_arg_menu(
-                tool_option,
-                arg.name,
-                snapshot,
-                selected_arguments=arguments,
-                explicit_candidates=candidates,
-            )
-            if len(menu.values_by_option_id) == 1:
-                arguments[arg.name] = next(iter(menu.values_by_option_id.values()))
+        arg_names = tuple(arg.name for arg in tool_option.argument_definitions)
+        groups = _ARG_GROUPS.get(tool_option.tool_name, ())
+        if {name for group in groups for name in group} != set(arg_names):
+            groups = tuple((name,) for name in arg_names)
+
+        for group in groups:
+            selected_arguments = dict(arguments)
+            menus: dict[str, ArgMenu] = {}
+            for name in group:
+                candidates = ()
+                if tool_option.tool_name in self.terminal_tool_names and name == "content":
+                    candidates = (self._report(snapshot),)
+                menu = build_arg_menu(
+                    tool_option,
+                    name,
+                    snapshot,
+                    selected_arguments=selected_arguments,
+                    explicit_candidates=candidates,
+                )
+                if len(menu.values_by_option_id) == 1:
+                    arguments[name] = next(iter(menu.values_by_option_id.values()))
+                else:
+                    menus[name] = menu
+            if not menus:
                 continue
             arg_state = {
                 **snapshot,
                 "selected_tool": tool_option.tool_name,
                 "selected_arguments": dict(arguments),
             }
-            choice, confidence = self._ask(arg_state, arg.name, menu.to_question())
-            arguments[arg.name] = menu.values_by_option_id[choice]
-            confidences.append(confidence)
+            questions = {name: menu.to_question() for name, menu in menus.items()}
+            if tool_option.tool_name == "SystemApp__advance_time":
+                duration_questions = [name for name in questions if name in _TIME_UNIT_SECONDS]
+                if len(duration_questions) > 1:
+                    for name in duration_questions:
+                        questions[name]["instructions"] += (
+                            " All duration fields are added together. Assign each part of "
+                            "the intended duration to only one unit."
+                        )
+            answers = self._ask(arg_state, questions)
+            for name, (choice, confidence) in answers.items():
+                arguments[name] = menus[name].values_by_option_id[choice]
+                confidences.append(confidence)
         return _normalize_time_arguments(tool_option.tool_name, arguments), confidences
 
     def _ask(
-        self, state: dict[str, Any], question_id: str, question: ChoiceQuestion
-    ) -> tuple[str, float]:
+        self, state: dict[str, Any], questions: Mapping[str, ChoiceQuestion]
+    ) -> dict[str, tuple[str, float]]:
         retrying = False
         while True:
             self._check_limits(timeout_seconds=self.run_wall_timeout_seconds)
             self.telemetry["jev_requests"] += 1
+            question_id = next(iter(questions)) if len(questions) == 1 else None
             try:
-                response = self.llm.system_one(state, {question_id: question})
-                answer = response.choices.get(question_id)
-                if answer is None or answer.choice not in question["criteria"]:
-                    raise InvalidDecisionResponse(f"Invalid Jev choice for {question_id}")
-                confidence = answer.confidence
-                if type(confidence) not in (int, float) or not 0.0 <= confidence <= 1.0:
-                    raise InvalidDecisionResponse(f"Invalid Jev confidence for {question_id}")
+                response = self.llm.system_one(state, questions)
+                for question_id, question in questions.items():
+                    answer = response.choices.get(question_id)
+                    if answer is None or answer.choice not in question["criteria"]:
+                        raise InvalidDecisionResponse(f"Invalid Jev choice for {question_id}")
+                    confidence = answer.confidence
+                    if type(confidence) not in (int, float) or not 0.0 <= confidence <= 1.0:
+                        raise InvalidDecisionResponse(f"Invalid Jev confidence for {question_id}")
             except InvalidDecisionResponse as exc:
                 if retrying:
                     raise
-                self.record_event("jev_choice_retry", question_id=question_id, reason=str(exc))
-                question = {
-                    **question,
-                    "instructions": question["instructions"] + (
-                        " The previous reply was invalid. Select exactly one option from "
-                        "the current criteria and give a confidence between 0 and 1."
-                    ),
+                self.record_event(
+                    "jev_choice_retry",
+                    question_id=question_id,
+                    question_ids=list(questions),
+                    reason=str(exc),
+                )
+                questions = {
+                    name: {
+                        **question,
+                        "instructions": question["instructions"] + (
+                            " The previous reply was invalid. Select exactly one option from "
+                            "the current criteria and give a confidence between 0 and 1."
+                        ),
+                    }
+                    for name, question in questions.items()
                 }
                 retrying = True
             else:
                 break
-        self.record_event(
-            "jev_choice",
-            question_id=question_id,
-            choice=answer.choice,
-            confidence=confidence,
-            probabilities=getattr(answer, "probabilities", {}),
-        )
-        return answer.choice, float(confidence)
+        answers = {}
+        for name in questions:
+            answer = response.choices[name]
+            self.record_event(
+                "jev_choice",
+                question_id=name,
+                choice=answer.choice,
+                confidence=answer.confidence,
+                probabilities=getattr(answer, "probabilities", {}),
+            )
+            answers[name] = (answer.choice, float(answer.confidence))
+        return answers
 
     def _fallback(
         self,
@@ -378,6 +430,7 @@ class JevAgent(Agent):
         ]
         self.telemetry["llm_fallback_calls"] += 1
         self.telemetry[f"{strategy}_fallback_calls"] += 1
+        started_at = time.perf_counter()
         try:
             response = self.fallback_llm.chat_completion(
                 messages, tools=schemas or None
@@ -390,74 +443,96 @@ class JevAgent(Agent):
                 strategy=strategy,
                 fixed_tool=fixed_tool,
                 error_type=type(exc).__name__,
+                http_status_code=getattr(exc, "status_code", None),
+                wall_time_seconds=round(time.perf_counter() - started_at, 6),
             )
             return None
 
+        wall_time_seconds = round(time.perf_counter() - started_at, 6)
         choices = getattr(response, "choices", None)
-        message = getattr(choices[0], "message", None) if choices else None
+        choice = choices[0] if choices else None
+        message = getattr(choice, "message", None)
         calls = getattr(message, "tool_calls", None) or []
         content = getattr(message, "content", None)
         decision = None
+        rejection = {"rejection_reason": "no_tool_call"}
         if len(calls) == 1:
             function = getattr(calls[0], "function", None)
             tool_name = getattr(function, "name", None)
-            if isinstance(tool_name, str) and tool_name in tool_names:
-                decision = self._parse_fallback(
+            if not isinstance(tool_name, str) or tool_name not in tool_names:
+                rejection = {"rejection_reason": "tool_not_offered"}
+            else:
+                decision, rejection = self._parse_fallback(
                     candidate_tools[tool_name],
                     getattr(function, "arguments", None),
                     fixed_tool is not None,
                 )
                 allowed_ids = closeout_devices.get(tool_name)
-                if (
-                    decision is not None
-                    and allowed_ids is not None
-                    and (
-                        decision.arguments.get("power_on") is not False
-                        or decision.arguments.get("device_id") not in allowed_ids
-                    )
-                ):
-                    decision = None
+                if decision is not None and allowed_ids is not None:
+                    if decision.arguments.get("power_on") is not False:
+                        rejection = {"rejection_reason": "closeout_requires_power_off"}
+                    elif decision.arguments.get("device_id") not in allowed_ids:
+                        rejection = {"rejection_reason": "closeout_device_not_allowed"}
+                    if rejection:
+                        decision = None
+        elif len(calls) > 1:
+            rejection = {"rejection_reason": "multiple_tool_calls"}
         elif (
-            not calls
-            and fixed_tool is None
+            fixed_tool is None
             and allow_done
             and isinstance(content, str)
             and content.strip()
         ):
             decision = _Decision(DONE_OPTION, source="llm", content=content)
+            rejection = {}
         self.record_event(
             "jev_fallback",
             status="ok" if decision else "rejected",
             reason=reason,
             strategy=strategy,
             fixed_tool=fixed_tool,
+            tool_call_count=len(calls),
+            finish_reason=getattr(choice, "finish_reason", None),
+            wall_time_seconds=wall_time_seconds,
+            **rejection,
         )
         return decision
 
     @staticmethod
     def _parse_fallback(
         tool: ToolOption, raw_arguments: str | None, fill_only: bool
-    ) -> _Decision | None:
+    ) -> tuple[_Decision | None, dict[str, str]]:
         try:
             arguments = json.loads(raw_arguments)
         except (TypeError, ValueError):
-            return None
+            return None, {"rejection_reason": "invalid_arguments_json"}
         definitions = {arg.name: arg for arg in tool.argument_definitions}
-        if not isinstance(arguments, dict) or arguments.keys() - definitions.keys():
-            return None
+        if not isinstance(arguments, dict):
+            return None, {"rejection_reason": "arguments_not_object"}
+        if arguments.keys() - definitions.keys():
+            return None, {"rejection_reason": "unexpected_argument"}
         for name, arg in definitions.items():
             if name not in arguments:
                 if not arg.has_default:
-                    return None
+                    return None, {
+                        "rejection_reason": "missing_required_argument",
+                        "argument_name": name,
+                    }
                 continue
             value = arguments[name]
             if not (
                 _is_valid(value, arg.json_schema or {})
                 or (value is None and arg.has_default and arg.default is None)
             ):
-                return None
-        return _Decision(
-            tool.tool_name, arguments, source="llm_arguments" if fill_only else "llm"
+                return None, {
+                    "rejection_reason": "invalid_argument_value",
+                    "argument_name": name,
+                }
+        return (
+            _Decision(
+                tool.tool_name, arguments, source="llm_arguments" if fill_only else "llm"
+            ),
+            {},
         )
 
     @staticmethod

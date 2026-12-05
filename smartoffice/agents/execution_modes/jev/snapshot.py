@@ -93,6 +93,8 @@ def build_snapshot(
         "recent_tool_calls": [],
         "recent_notifications": [],
     }
+    if operations is not None:
+        snapshot["power_limit_w"] = operations.power_limit_w
     #最近的工具调用和通知
     if recent_limit:
         tool_steps = [

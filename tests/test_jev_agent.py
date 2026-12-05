@@ -6,11 +6,12 @@ from typing import Literal
 
 import pytest
 
+from smartoffice.agents.common.agent import AgentRunLimitExceeded
 from smartoffice.agents.execution_modes.jev.jev_agent import (
     JevAgent,
     _normalize_time_arguments,
 )
-from smartoffice.agents.llm import deepseek_client, typesafe_client
+from smartoffice.agents.llm import deepseek_client, qwen_client, typesafe_client
 from smartoffice.agents.llm.base_llm import BaseLLM
 from smartoffice.cps.apps.app import App
 from smartoffice.cps.apps.building_world.operations_app import BuildingOperationsApp
@@ -27,25 +28,27 @@ class _Decisions:
         self.tools = iter(tools)
         self.arguments = arguments or {}
         self.question_ids = []
+        self.question_groups = []
         self.states = []
 
     def system_one(self, state, questions):
-        question_id, question = next(iter(questions.items()))
-        self.question_ids.append(question_id)
+        self.question_ids.extend(questions)
+        self.question_groups.append(tuple(questions))
         self.states.append(state)
-        if question_id == "next_tool":
-            choice, confidence = next(self.tools)
-        else:
-            value, confidence = self.arguments[question_id]
-            choice = next(
-                option_id
-                for option_id, text in question["criteria"].items()
-                if json.loads(text) == value
-            )
-        assert choice in question["criteria"]
-        return SimpleNamespace(
-            choices={question_id: SimpleNamespace(choice=choice, confidence=confidence)}
-        )
+        answers = {}
+        for question_id, question in questions.items():
+            if question_id == "next_tool":
+                choice, confidence = next(self.tools)
+            else:
+                value, confidence = self.arguments[question_id]
+                choice = next(
+                    option_id
+                    for option_id, text in question["criteria"].items()
+                    if json.loads(text) == value
+                )
+            assert choice in question["criteria"]
+            answers[question_id] = SimpleNamespace(choice=choice, confidence=confidence)
+        return SimpleNamespace(choices=answers)
 
 
 class _Fallback:
@@ -88,13 +91,17 @@ class _TestApp(App):
         return {"status": "accepted", "label": label}
 
 
-def _agent(decisions, fallback=None, hybrid_mode="full", hidden_tool_names=()):
+def _agent(
+    decisions, fallback=None, hybrid_mode="full", hidden_tool_names=(), *,
+    fallback_confidence=0.6,
+):
     agent = JevAgent(
         "test",
         decisions,
         toolsets=[_TestApp()],
         fallback_llm=fallback,
         hybrid_mode=hybrid_mode,
+        fallback_confidence=fallback_confidence,
         hidden_tool_names=hidden_tool_names,
     )
     agent.max_llm_call_retries = 0
@@ -148,7 +155,80 @@ def test_jev_runs_l1_hvac_with_explicit_query_confirmation() -> None:
         step.tool_name for step in workflow.dag.values() if step.op_type == "TOOL"
     ] == [read, write, read]
     assert agent.telemetry["llm_fallback_calls"] == 0
-    assert agent.telemetry["jev_requests"] == len(decisions.question_ids)
+    assert agent.telemetry["jev_requests"] == len(decisions.question_groups)
+    assert decisions.question_groups[2:4] == [
+        ("device_id", "power_on"), ("mode", "fan_level"),
+    ]
+
+
+@pytest.mark.parametrize("missing_answer", [False, True])
+def test_jev_asks_time_advance_arguments_in_one_request(missing_answer) -> None:
+    scenario = get_scenario_class("scenario_building_kechuang_l3_01_summer_hot_humid_day")()
+    scenario.setup()
+    tool_name = "SystemApp__advance_time"
+    decisions = _Decisions([], {"minutes": (15, 0.9), "stop_on_event": (True, 0.8)})
+
+    def decide(state, questions):
+        response = decisions.system_one(state, questions)
+        if missing_answer and len(decisions.question_groups) == 1:
+            del response.choices["stop_on_event"]
+        return response
+
+    agent = JevAgent(
+        "test", SimpleNamespace(provider="typesafe", system_one=decide),
+        toolsets=scenario.apps,
+    )
+    Engine(agent=agent, scenario=scenario, virtual_time=True)
+    agent.run_wall_timeout_seconds = None
+
+    arguments, confidences = agent._jev_args(
+        {"task_text": "Advance 15 minutes"}, agent._tool_options[tool_name]
+    )
+
+    assert decisions.question_groups == [("minutes", "stop_on_event")] * (1 + missing_answer)
+    assert agent.telemetry["jev_requests"] == 1 + missing_answer
+    assert arguments == {
+        "seconds": 0, "minutes": 15, "hours": 0, "days": 0, "stop_on_event": True,
+    }
+    assert confidences == [0.9, 0.8]
+    assert [event["question_id"] for event in agent.runtime_events if event["event_type"] == "jev_choice"] == [
+        "minutes", "stop_on_event",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("power_limit_w", "custom_task", "offered"),
+    [(None, False, False), (4200.0, False, True), (None, True, True)],
+)
+def test_jev_filters_power_check_only_for_the_unconstrained_standard_task(
+    power_limit_w, custom_task, offered
+) -> None:
+    scenario = get_scenario_class("scenario_building_kechuang_l3_01_summer_hot_humid_day")()
+    scenario.setup()
+    scenario.get_typed_app(BuildingOperationsApp).power_limit_w = power_limit_w
+    status = "BuildingOperationsApp__get_operational_status"
+    budget = "BuildingOperationsApp__get_power_budget_status"
+
+    def decide(state, questions):
+        assert state["power_limit_w"] == power_limit_w
+        assert (budget in questions["next_tool"]["criteria"]) is offered
+        return SimpleNamespace(choices={
+            "next_tool": SimpleNamespace(choice=budget if offered else status, confidence=0.9)
+        })
+
+    agent = JevAgent(
+        "test", SimpleNamespace(provider="typesafe", system_one=decide),
+        toolsets=scenario.apps, conditional_power_check_task=scenario.scenario_input,
+    )
+    engine = Engine(agent=agent, scenario=scenario, virtual_time=True)
+    with pytest.raises(AgentRunLimitExceeded, match="max_tool_calls"):
+        if custom_task:
+            agent.run("Check the building's power budget.", max_tool_calls=1)
+        else:
+            engine.run_scenario_agent(setup_scenario=False, max_tool_calls=1)
+
+    calls = [step.tool_name for step in agent.workflow.dag.values() if step.op_type == "TOOL"]
+    assert calls == [budget if offered else status]
 
 
 @pytest.mark.parametrize("hybrid_mode", [None, "full", "reflex"])
@@ -237,6 +317,7 @@ def test_jev_closes_l3_devices_before_finishing(hybrid_mode) -> None:
         ("full", "typesafe"),
         ("reflex", "typesafe"),
         (None, "deepseek"),
+        ("full", "qwen"),
     ],
 )
 def test_cli_runs_jev_hvac(
@@ -254,15 +335,18 @@ def test_cli_runs_jev_hvac(
         "target_temperature_c": 24,
         "fan_level": 2,
     }
-    tool_confidence = 0.4 if expected_strategy == "reflex" else 0.9
+    tool_confidence = 0.3 if expected_strategy == "reflex" else 0.9
     arg_choices = {name: (value, 0.9) for name, value in arguments.items()}
     if expected_strategy == "full":
-        arg_choices["mode"] = ("cooling", 0.4)
+        arg_choices["mode"] = ("cooling", 0.3)
     decisions = _Decisions(
         [(read, 0.9), (write, tool_confidence), (read, 0.9), ("done", 0.9)],
         arg_choices,
     )
     fallback = _Fallback(write, arguments)
+    expected_model = {
+        "typesafe": "test-jev", "deepseek": "deepseek-flash", "qwen": "qwen4-max",
+    }[decision_provider]
     client_options = []
     closed = []
     llm_configs = []
@@ -278,7 +362,12 @@ def test_cli_runs_jev_hvac(
         )
 
     def chat_completion(**request):
-        assert request["model"] == "deepseek-flash"
+        assert request["model"] == expected_model
+        if decision_provider == "qwen":
+            assert request["extra_body"] == {"enable_thinking": False}
+            if "response_format" not in request:
+                assert request["parallel_tool_calls"] is False
+                return fallback.chat_completion(request["messages"], request["tools"])
         assert request["response_format"] == {"type": "json_object"}
         payload = json.loads(request["messages"][-1]["content"])
         questions = payload["questions"]
@@ -308,19 +397,26 @@ def test_cli_runs_jev_hvac(
 
     def build_openai(**options):
         assert options["api_key"] == "test-key"
-        client_options.append(("deepseek-flash", options["base_url"]))
+        client_options.append((expected_model, options["base_url"]))
         return SimpleNamespace(
             chat=SimpleNamespace(completions=SimpleNamespace(create=chat_completion)),
             close=lambda: closed.append(True),
         )
 
+    build_llm_from_config = BaseLLM.llm_builder
+
     def build_llm(config):
         llm_configs.append(config)
+        if decision_provider == "qwen":
+            return build_llm_from_config(config)
         return fallback
 
     monkeypatch.setattr(typesafe_client, "TypeSafeJevClient", build_jev)
     monkeypatch.setattr(deepseek_client, "OpenAI", build_openai)
+    monkeypatch.setattr(qwen_client, "OpenAI", build_openai)
     monkeypatch.setenv("DEEPSEEK_API_KEY", "test-key")
+    monkeypatch.delenv("QWEN_API_KEY", raising=False)
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "test-key")
     monkeypatch.setattr(BaseLLM, "llm_builder", build_llm)
     monkeypatch.chdir(tmp_path)
     argv = [
@@ -339,10 +435,13 @@ def test_cli_runs_jev_hvac(
     ]
     if decision_provider == "deepseek":
         argv += ["--jev-provider", "deepseek"]
+    elif decision_provider == "qwen":
+        argv += ["--jev-provider", "qwen", "--provider", "qwen", "--model", "qwen4-max"]
+        argv += ["--endpoint", "http://localhost:9001"]
     else:
         argv += ["--jev-model", "test-jev"]
     if expected_strategy:
-        argv += ["--jev-mode", "hybrid"]
+        argv += ["--jev-mode", "hybrid", "--jev-fallback-confidence", "0.4"]
     if expected_strategy == "reflex":
         argv += ["--jev-hybrid-mode", "reflex"]
     monkeypatch.setattr(sys, "argv", argv)
@@ -353,13 +452,16 @@ def test_cli_runs_jev_hvac(
         (Path("runs") / f"{scenario_id}.run_report.json").read_text(encoding="utf-8")
     )
     assert report["evaluation"]["validation"]["success"] is True
-    expected_model = "deepseek-flash" if decision_provider == "deepseek" else "test-jev"
     assert (report["controller_id"], report["provider"], report["model"]) == (
         "jev",
         decision_provider,
         expected_model,
     )
-    assert client_options == [(expected_model, "http://localhost:9000")]
+    decision_endpoint = (expected_model, "http://localhost:9000")
+    if decision_provider == "qwen":
+        assert client_options == [(expected_model, "http://localhost:9001"), decision_endpoint]
+    else:
+        assert client_options == [decision_endpoint]
     assert closed == [True]
     assert (
         len(llm_configs)
@@ -369,9 +471,12 @@ def test_cli_runs_jev_hvac(
     telemetry = report["controller_telemetry"]
     assert telemetry["jev_mode"] == ("hybrid" if expected_strategy else "pure")
     assert telemetry["hybrid_mode"] == expected_strategy
+    assert telemetry["fallback_confidence"] == (0.4 if expected_strategy else 0.6)
     assert telemetry["full_fallback_calls"] == int(expected_strategy == "full")
     assert telemetry["reflex_fallback_calls"] == int(expected_strategy == "reflex")
     assert ("mode" in decisions.question_ids) is (expected_strategy != "reflex")
+    if expected_strategy != "reflex":
+        assert ("device_id", "power_on") in decisions.question_groups
 
 
 @pytest.mark.parametrize(
@@ -441,6 +546,52 @@ def test_hybrid_respects_fallback_scope_and_threshold(
             assert offered == [tool]
         else:
             assert set(offered) >= {tool, "_TestApp__inspect_state"}
+
+
+@pytest.mark.parametrize(
+    ("returned_calls", "rejection_reason", "argument_name"),
+    [
+        ([], "no_tool_call", None),
+        ([("_TestApp__inspect_state", "{}")] * 2, "multiple_tool_calls", None),
+        ([("_TestApp__unknown", "{}")], "tool_not_offered", None),
+        ([("_TestApp__set_mode", "{")], "invalid_arguments_json", None),
+        ([("_TestApp__set_mode", "[]")], "arguments_not_object", None),
+        ([("_TestApp__set_mode", '{"extra":true}')], "unexpected_argument", None),
+        ([("_TestApp__set_mode", "{}")], "missing_required_argument", "mode"),
+        ([("_TestApp__set_mode", '{"mode":false}')], "invalid_argument_value", "mode"),
+    ],
+)
+def test_hybrid_logs_why_it_rejects_the_fallback(
+    returned_calls, rejection_reason, argument_name
+) -> None:
+    inspect = "_TestApp__inspect_state"
+    calls = [
+        SimpleNamespace(function=SimpleNamespace(name=name, arguments=arguments))
+        for name, arguments in returned_calls
+    ]
+    response = SimpleNamespace(choices=[SimpleNamespace(
+        finish_reason="tool_calls" if calls else "stop",
+        message=SimpleNamespace(tool_calls=calls),
+    )])
+    agent = _agent(
+        _Decisions([(inspect, 0.3), (inspect, 0.4), ("done", 0.9)]),
+        SimpleNamespace(chat_completion=lambda messages, tools: response),
+        fallback_confidence=0.4,
+    )
+
+    agent.run("Inspect current state", max_tool_calls=4)
+
+    (event,) = [e for e in agent.runtime_events if e["event_type"] == "jev_fallback"]
+    assert event["status"] == "rejected"
+    assert event["reason"] == "low_confidence"
+    assert event["rejection_reason"] == rejection_reason
+    assert event.get("argument_name") == argument_name
+    assert event["tool_call_count"] == len(calls)
+    assert event["finish_reason"] == response.choices[0].finish_reason
+    assert event["wall_time_seconds"] >= 0
+    assert [
+        step.tool_name for step in agent.workflow.dag.values() if step.op_type == "TOOL"
+    ] == [inspect, inspect]
 
 
 @pytest.mark.parametrize("hybrid_mode", [None, "full", "reflex"])
